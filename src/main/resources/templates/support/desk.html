@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main}">
+<head>
+    <title>Quầy Chăm sóc Khách hàng</title>
+</head>
+<body>
+<th:block layout:fragment="content"
+          th:with="acc=${currentUser != null ? currentUser : (session != null ? session.account : null)}">
+    <main class="page-container support-portal-main">
+        <section class="support-hero-strip">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="support-presence-pill">
+                        <span class="support-status-dot connecting" id="agentWsDot"></span>
+                        <span id="agentWsStatus">Đang kết nối...</span>
+                    </span>
+                    <span class="support-presence-pill" th:if="${acc != null}">
+                        <i class="bi bi-headset"></i>
+                        <span th:text="${not #strings.isEmpty(acc.fullName) ? acc.fullName : acc.userName}">Nhân viên CSKH</span>
+                    </span>
+                </div>
+                <h1>Quầy Chăm sóc Khách hàng (CSKH)</h1>
+                <p>Tiếp nhận yêu cầu, gửi gợi ý sản phẩm và hỗ trợ khách hàng trực tuyến.</p>
+            </div>
+        </section>
+
+        <th:block th:replace="~{fragments/support-desk :: deskWorkspace(false)}"></th:block>
+    </main>
+</th:block>
+
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/support-admin.js(v='20261221-v3')}"></script>
+</th:block>
+</body>
+</html>

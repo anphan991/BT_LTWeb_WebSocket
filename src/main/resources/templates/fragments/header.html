@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<header th:fragment="header">
+    <nav class="navbar navbar-expand-lg navbar-light app-navbar sticky-top"
+         th:with="path=${currentPath != null ? currentPath : '/'},
+                  isHome=${path == '/' || path == '/index'},
+                  secPrincipal=${(#authentication != null and #authentication.authenticated and #authentication.principal instanceof T(lt_web.security.CustomUserDetails)) ? #authentication.principal : null},
+                  acc=${currentUser != null ? currentUser : (session != null ? session.account : null)},
+                  hasAuth=${secPrincipal != null or acc != null},
+                  displayName=${acc != null and not #strings.isEmpty(acc.fullName) ? acc.fullName : (secPrincipal != null ? secPrincipal.fullName : '')},
+                  displayUsername=${acc != null ? acc.userName : (secPrincipal != null ? secPrincipal.username : '')},
+                  displayEmail=${acc != null ? acc.email : (secPrincipal != null ? secPrincipal.email : '')},
+                  displayRole=${acc != null ? acc.roleName : (secPrincipal != null ? secPrincipal.roleName : 'USER')},
+                  displayAvatar=${headerAvatarUrl != null ? headerAvatarUrl : (secPrincipal != null and not #strings.isEmpty(secPrincipal.images) ? secPrincipal.images : null)},
+                  isAdmin=${(acc != null and acc.roleid == 1) or (secPrincipal != null and secPrincipal.roleid == 1)},
+                  isManager=${(acc != null and acc.roleid == 2) or (secPrincipal != null and secPrincipal.roleid == 2)},
+                  isCskh=${(acc != null and acc.roleid == 4) or (secPrincipal != null and secPrincipal.roleid == 4)}">
+        <div class="container-fluid px-3 px-xl-4" style="max-width: 1400px;">
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-dark flex-shrink-0" th:href="@{/}">
+                <span class="app-brand-mark" aria-hidden="true">
+                    <i class="bi bi-layers-fill"></i>
+                </span>
+                <span style="letter-spacing: -0.02em;">ShopSpringBoot</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#shopNavbar"
+                    aria-controls="shopNavbar" aria-expanded="false" aria-label="Mở menu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="shopNavbar">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1 ms-lg-2 flex-lg-row flex-nowrap">
+                    <li class="nav-item" th:if="${!isHome}">
+                        <a class="nav-link app-nav-link" th:href="@{/}">
+                            <i class="bi bi-house-door"></i>
+                            <span>Trang chủ</span>
+                        </a>
+                    </li>
+                    <li class="nav-item" th:if="${!isCskh}">
+                        <a class="nav-link app-nav-link"
+                           th:classappend="${path == '/user/profile' or path == '/jwt' ? 'active' : ''}"
+                           th:href="@{/user/profile}">
+                            <i class="bi bi-key"></i>
+                            <span>JWT</span>
+                        </a>
+                    </li>
+                    <li class="nav-item" th:if="${!isCskh}">
+                        <a class="nav-link app-nav-link"
+                           th:classappend="${#strings.startsWith(path, '/support') ? 'active' : ''}"
+                           th:href="@{/support/chat}">
+                            <i class="bi bi-chat-dots"></i>
+                            <span>Hỗ trợ</span>
+                        </a>
+                    </li>
+                    <th:block th:if="${hasAuth and isCskh}">
+                        <li class="nav-item">
+                            <a class="nav-link app-nav-link"
+                               th:classappend="${#strings.startsWith(path, '/support/desk') or path == '/cskh' ? 'active' : ''}"
+                               th:href="@{/support/desk}">
+                                <i class="bi bi-headset"></i>
+                                <span>Quầy CSKH</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link app-nav-link"
+                               th:classappend="${path == '/profile' ? 'active' : ''}"
+                               th:href="@{/profile}">
+                                <i class="bi bi-person-circle"></i>
+                                <span>Hồ sơ</span>
+                            </a>
+                        </li>
+                    </th:block>
+                    <th:block th:if="${hasAuth and !isCskh}">
+                        <li class="nav-item">
+                            <a class="nav-link app-nav-link"
+                               th:classappend="${#strings.startsWith(path, '/products') ? 'active' : ''}"
+                               th:href="@{/products}">
+                                <i class="bi bi-box-seam"></i>
+                                <span>Sản phẩm</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link app-nav-link"
+                               th:classappend="${#strings.startsWith(path, '/video') ? 'active' : ''}"
+                               th:href="@{/video}">
+                                <i class="bi bi-collection-play"></i>
+                                <span>Video</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link app-nav-link"
+                               th:classappend="${path == '/home' ? 'active' : ''}"
+                               th:href="@{/home}">
+                                <i class="bi bi-grid"></i>
+                                <span>Danh mục</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link app-nav-link"
+                               th:classappend="${path == '/profile' ? 'active' : ''}"
+                               th:href="@{/profile}">
+                                <i class="bi bi-person-circle"></i>
+                                <span>Hồ sơ</span>
+                            </a>
+                        </li>
+                        <li class="nav-item" th:if="${isAdmin}">
+                            <a class="nav-link app-nav-link"
+                               th:classappend="${path == '/dashboard' ? 'active' : ''}"
+                               th:href="@{/dashboard}">
+                                <i class="bi bi-speedometer2"></i>
+                                <span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="nav-item" th:if="${isAdmin || isManager}">
+                            <a class="nav-link app-nav-link"
+                               th:classappend="${#strings.startsWith(path, '/admin') ? 'active' : ''}"
+                               th:href="@{/admin/category/list}">
+                                <i class="bi bi-shield-check"></i>
+                                <span>Quản trị</span>
+                            </a>
+                        </li>
+                    </th:block>
+                </ul>
+
+                <div class="d-flex align-items-center gap-2 flex-nowrap ms-lg-2">
+                    <th:block th:if="${hasAuth}">
+                        <a class="app-user-pill"
+                           th:classappend="${path == '/profile' ? 'active' : ''}"
+                           th:href="@{/profile}"
+                           th:title="${displayName + ' (@' + displayUsername + (not #strings.isEmpty(displayEmail) ? ', ' + displayEmail : '') + ')'}">
+                            <span class="app-avatar">
+                                <img th:if="${displayAvatar != null}" th:src="${displayAvatar}" alt="Ảnh đại diện">
+                                <span th:if="${displayAvatar == null}"
+                                      th:text="${not #strings.isEmpty(displayUsername) ? #strings.substring(displayUsername, 0, 1) : 'U'}">U</span>
+                            </span>
+                            <span class="app-user-meta">
+                                <span class="fw-semibold text-dark small app-user-meta-name"
+                                      th:text="${not #strings.isEmpty(displayName) ? displayName : displayUsername}">Phan Khánh An</span>
+                                <span class="app-user-meta-sub"
+                                      th:text="${'@' + displayUsername + (not #strings.isEmpty(displayEmail) ? ', ' + displayEmail : '')}">@admin</span>
+                            </span>
+                            <span class="badge rounded-pill bg-white text-secondary border"
+                                  th:text="${displayRole}">ADMIN</span>
+                        </a>
+                        <form th:action="@{/logout}" method="post" class="d-inline m-0 flex-shrink-0"
+                              onsubmit="try{localStorage.removeItem('token');localStorage.removeItem('tokenExpiresIn');}catch(e){}">
+                            <button class="btn btn-outline-danger btn-sm fw-semibold rounded-3 text-nowrap" type="submit">
+                                <i class="bi bi-box-arrow-right"></i> Đăng xuất
+                            </button>
+                        </form>
+                    </th:block>
+
+                    <th:block th:if="${!hasAuth}">
+                        <a class="btn btn-outline-secondary btn-sm fw-semibold px-3 rounded-3 text-nowrap" th:href="@{/login}">Đăng nhập</a>
+                        <a class="btn btn-primary btn-sm fw-semibold px-3 rounded-3 shadow-sm text-nowrap" th:href="@{/register}">Đăng ký</a>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </nav>
+</header>
+</body>
+</html>

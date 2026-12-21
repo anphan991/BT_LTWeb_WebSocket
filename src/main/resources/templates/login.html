@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Đăng nhập - ShopSpringBoot</title>
+    <th:block th:replace="~{fragments/common-head :: commonAssets}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/css/site.css(v='20261210-v1')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <header th:replace="~{fragments/header :: header}"></header>
+
+    <div class="app-main-wrap">
+        <main class="auth-page">
+            <section class="auth-card" aria-labelledby="login-title">
+                <div class="auth-header">
+                    <h1 id="login-title">Đăng nhập</h1>
+                    <p>Sử dụng Username hoặc Email của bạn để tiếp tục.</p>
+                </div>
+
+                <div class="alert alert-success" th:if="${param.registered != null and param.registered[0] == '1'}">
+                    Tạo tài khoản thành công. Vui lòng đăng nhập.
+                </div>
+                <div class="alert alert-success" th:if="${param.activated != null and param.activated[0] == '1'}">
+                    Kích hoạt tài khoản thành công! Vui lòng đăng nhập.
+                </div>
+                <div class="alert alert-success" th:if="${param.verified != null}">
+                    Xác thực thành công. Hãy đăng nhập.
+                </div>
+                <div class="alert alert-success" th:if="${param.resetSuccess != null and param.resetSuccess[0] == '1'}">
+                    Đặt lại mật khẩu thành công! Vui lòng đăng nhập bằng mật khẩu mới.
+                </div>
+                <div class="alert alert-success" th:if="${(param.signedOut != null and param.signedOut[0] == '1') or param.logout != null}">
+                    Đã đăng xuất thành công khỏi hệ thống.
+                </div>
+                <div class="alert alert-warning" th:if="${param.requireAuth != null and param.requireAuth[0] == '1'}">
+                    Vui lòng đăng nhập để truy cập trang này.
+                </div>
+                <div class="alert alert-danger" th:if="${param.error != null}">
+                    Username/email hoặc mật khẩu không đúng.
+                </div>
+                <div class="alert alert-warning" th:if="${not #strings.isEmpty(unactivatedEmail)}">
+                    Tài khoản chưa kích hoạt.
+                    <a th:href="@{/verify-otp(email=${unactivatedEmail}, type='activation')}"
+                       style="font-weight:700;text-decoration:underline;">
+                        Bấm vào đây để nhập mã OTP kích hoạt
+                    </a>
+                </div>
+                <div class="alert alert-danger" th:if="${alert != null}" th:text="${alert}"></div>
+
+                <form id="loginForm" th:action="@{/login}" method="post" novalidate>
+                    <div class="field-group">
+                        <label for="username">Username hoặc Email</label>
+                        <input id="username"
+                               class="input-control"
+                               th:classappend="${errors != null and errors['username'] != null ? 'is-invalid' : ''}"
+                               type="text"
+                               name="username"
+                               th:value="${rememberedUsername}"
+                               placeholder="Nhập username hoặc email"
+                               required maxlength="150" autocomplete="username">
+                        <div class="invalid-feedback"
+                             th:classappend="${errors != null and errors['username'] != null ? 'd-block' : ''}"
+                             th:text="${errors != null ? errors['username'] : ''}"></div>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="password">Mật khẩu</label>
+                        <input id="password"
+                               class="input-control"
+                               th:classappend="${errors != null and errors['password'] != null ? 'is-invalid' : ''}"
+                               type="password"
+                               name="password"
+                               placeholder="Nhập mật khẩu"
+                               required autocomplete="current-password">
+                        <div class="invalid-feedback"
+                             th:classappend="${errors != null and errors['password'] != null ? 'd-block' : ''}"
+                             th:text="${errors != null ? errors['password'] : ''}"></div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin: 5px 0 22px;">
+                        <label class="checkbox-row" style="margin: 0;">
+                            <input type="checkbox" name="remember" th:checked="${remembered}">
+                            <span>Ghi nhớ đăng nhập</span>
+                        </label>
+                        <a th:href="@{/forgot-password}" style="font-size: 13px; color: var(--accent); text-decoration: none; font-weight: 600;">Quên mật khẩu?</a>
+                    </div>
+
+                    <button class="button button-primary auth-submit" type="submit">Đăng nhập</button>
+                </form>
+
+                <div style="margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line);">
+                    <div id="jwtLoginAlert" class="d-none mb-2" role="alert"></div>
+                    <button id="Login" class="button button-secondary auth-submit" type="button">
+                        <i class="bi bi-key"></i> Đăng nhập bằng JWT
+                    </button>
+                    <div class="text-center mt-2">
+                        <a th:href="@{/user/profile}" style="font-size: 12.5px; color: var(--accent); text-decoration: none; font-weight: 600;">
+                            Mở trang Hồ sơ JWT Nimbus <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <p class="demo-note">
+                    Admin: <strong>admin</strong> / <strong>123456</strong>,
+                    CSKH: <strong>support</strong> / <strong>123456</strong>,
+                    User: <strong>user01</strong> / <strong>123456</strong>
+                </p>
+
+                <div class="auth-note">
+                    Chưa có tài khoản? <a th:href="@{/register}">Đăng ký</a>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+    <th:block th:replace="~{fragments/common-head :: validationJs}"></th:block>
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js" crossorigin="anonymous"></script>
+    <script th:src="@{/js/mainjs.js(v='20261214-v1')}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            window.ShopValidation.attach('loginForm', function (form) {
+                var valid = true;
+                var username = form.username.value.trim();
+                var password = form.password.value;
+                if (!username) {
+                    window.ShopValidation.setError(form.username, 'Vui lòng nhập username hoặc email.');
+                    valid = false;
+                } else if (username.length > 150) {
+                    window.ShopValidation.setError(form.username, 'Username/email không được vượt quá 150 ký tự.');
+                    valid = false;
+                }
+                if (!password || !password.trim()) {
+                    window.ShopValidation.setError(form.password, 'Vui lòng nhập mật khẩu.');
+                    valid = false;
+                }
+                return valid;
+            });
+        });
+    </script>
+</body>
+</html>

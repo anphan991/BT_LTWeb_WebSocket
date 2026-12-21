@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head>
+    <title>Dashboard</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <main class="admin-main">
+        <div class="admin-stats" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
+            <div class="admin-stat">
+                <div class="admin-stat-label">Tổng người dùng</div>
+                <div class="admin-stat-value" th:text="${totalUsers}">0</div>
+            </div>
+            <div class="admin-stat">
+                <div class="admin-stat-label">Tài khoản hoạt động</div>
+                <div class="admin-stat-value" th:text="${activeUsers}">0</div>
+            </div>
+            <div class="admin-stat">
+                <div class="admin-stat-label">Quản trị viên</div>
+                <div class="admin-stat-value" th:text="${adminUsers}">0</div>
+            </div>
+            <div class="admin-stat">
+                <div class="admin-stat-label">Tổng sản phẩm</div>
+                <div class="admin-stat-value" th:text="${totalProducts}">0</div>
+            </div>
+            <div class="admin-stat">
+                <div class="admin-stat-label">Danh mục</div>
+                <div class="admin-stat-value" th:text="${totalCategories}">0</div>
+            </div>
+            <div class="admin-stat">
+                <div class="admin-stat-label">Video</div>
+                <div class="admin-stat-value" th:text="${totalVideos}">0</div>
+            </div>
+        </div>
+
+        <section class="admin-panel">
+            <div class="admin-panel-header">
+                <div class="admin-panel-title">
+                    <h2>Thống kê người dùng và sản phẩm</h2>
+                </div>
+                <div class="admin-toolbar">
+                    <a class="admin-button admin-button-secondary" th:href="@{/admin/support}"><i class="bi bi-headset"></i> Quầy CSKH</a>
+                    <a class="admin-button admin-button-secondary" th:href="@{/admin/user/list}">Quản lý User</a>
+                    <a class="admin-button admin-button-primary" th:href="@{/products/add}">+ Thêm sản phẩm</a>
+                </div>
+            </div>
+
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Ảnh</th>
+                            <th>Username</th>
+                            <th>Họ tên</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Số sản phẩm</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="u : ${userSummaries}">
+                            <td class="admin-id" th:text="${'#' + u.id}">#1</td>
+                            <td>
+                                <span class="app-avatar" style="width: 38px; height: 38px; display:inline-flex;">
+                                    <img th:if="${not #strings.isEmpty(u.images)}"
+                                         th:src="${u.externalImage} ? ${u.images} : @{/image(fname=${u.images})}"
+                                         th:alt="${u.username}">
+                                    <span th:if="${#strings.isEmpty(u.images)}"
+                                          th:text="${not #strings.isEmpty(u.username) ? #strings.substring(u.username, 0, 1) : 'U'}">U</span>
+                                </span>
+                            </td>
+                            <td><strong th:text="${u.username}">admin</strong></td>
+                            <td th:text="${u.fullName}">Phan Khánh An</td>
+                            <td class="admin-id" th:text="${not #strings.isEmpty(u.email) ? u.email : '-'}">-</td>
+                            <td>
+                                <span class="admin-role"
+                                      th:classappend="${u.roleName == 'USER' ? ' member' : ''}"
+                                      th:text="${u.roleName}">ADMIN</span>
+                            </td>
+                            <td>
+                                <a class="admin-action admin-action-edit"
+                                   th:href="@{/products(uid=${u.id})}"
+                                   th:text="${u.productCount + ' sản phẩm'}">0 sản phẩm</a>
+                            </td>
+                            <td>
+                                <a class="admin-action admin-action-edit" th:href="@{/admin/user/edit(id=${u.id}, returnTo='users')}">Sửa</a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="admin-panel" style="margin-top: 24px;">
+            <div class="admin-panel-header">
+                <div class="admin-panel-title">
+                    <h2>Sản phẩm mới nhất</h2>
+                </div>
+                <div class="admin-toolbar">
+                    <a class="admin-button admin-button-secondary" th:href="@{/products}">Xem tất cả sản phẩm</a>
+                </div>
+            </div>
+
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Ảnh</th>
+                            <th>Tên sản phẩm</th>
+                            <th>Danh mục</th>
+                            <th>Giá</th>
+                            <th>Số lượng</th>
+                            <th>Người tạo</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="p : ${latestProducts}">
+                            <td>
+                                <div class="admin-thumb"
+                                     th:classappend="${p.images == null or #strings.endsWith(p.images, '.svg')} ? ' is-svg-icon' : ''">
+                                    <img th:src="${p.externalImage} ? ${p.images} : @{/image(fname=${not #strings.isEmpty(p.images) ? p.images : 'default-product.svg'})}"
+                                         th:alt="${p.name}">
+                                </div>
+                            </td>
+                            <td><a th:href="@{/products/{id}(id=${p.id})}" th:text="${p.name}" style="font-weight:700;text-decoration:none;">Sản phẩm</a></td>
+                            <td th:text="${not #strings.isEmpty(p.categoryName) ? p.categoryName : '-'}">-</td>
+                            <td th:text="${#numbers.formatDecimal(p.price, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</td>
+                            <td th:text="${p.quantity}">0</td>
+                            <td th:text="${not #strings.isEmpty(p.userFullName) ? p.userFullName : p.username}">admin</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(latestProducts)}">
+                            <td class="admin-empty" colspan="6">Chưa có sản phẩm nào.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</th:block>
+</body>
+</html>

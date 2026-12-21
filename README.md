@@ -1,4 +1,4 @@
-# WebSocket — Chat Hỗ trợ Khách hàng Trực tuyến (ShopSpringBoot)
+# WebSocket - Chat Hỗ trợ Khách hàng Trực tuyến 
 
 Ứng dụng thương mại điện tử **ShopSpringBoot** tích hợp hệ thống **Chat Hỗ trợ Khách hàng Realtime** xây dựng trên **Spring Boot 4.1.1**, **Java 17+**, **Spring Security 7**, **WebSocket (STOMP + SockJS)**, **Thymeleaf Layout Dialect** và **Spring Data JPA (MySQL 8 / H2)**.
 
@@ -24,7 +24,7 @@ Hệ thống tự khởi tạo sẵn khi chạy qua `DataInitializer`:
 | `CSKH` | `support` | `123456` | `/support/desk` |
 | `USER` | `user01` | `123456` | `/home` |
 
-## Cài đặt & Chạy ứng dụng
+## Cài đặt 
 
 - **Port mặc định**: `8088` (cấu hình trong `src/main/resources/application.properties`).
 - **Database MySQL mặc định**: `bt_websocket` (tạo file `src/main/resources/db.properties` từ `src/main/resources/db.properties.example` nếu cần đổi user/password MySQL).
@@ -44,11 +44,10 @@ Chạy kiểm thử & đóng gói:
 mvn clean package
 ```
 
-## Đường dẫn chính & Mẹo kiểm thử
+## Đường dẫn chính 
 
 - Trang chủ / Khách hàng: `http://localhost:8088/` và `http://localhost:8088/support/chat`
 - Quầy CSKH (`support`): `http://localhost:8088/support/desk`
 - Quản lý CSKH (`admin`): `http://localhost:8088/admin/support`
 
 > **Lưu ý khi test 2 vai trò song song trên cùng máy**: Nên mở **CSKH** ở `http://localhost:8088` và **Khách hàng** ở **cửa sổ ẩn danh** hoặc `http://127.0.0.1:8088` để cookie phiên đăng nhập (`JSESSIONID`) không ghi đè lẫn nhau.
-# BT_LTWeb_WebSocket

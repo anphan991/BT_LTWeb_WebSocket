@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="supportWidget"
+          th:with="path=${currentPath != null ? currentPath : '/'},
+                   acc=${currentUser != null ? currentUser : (session != null ? session.account : null)}">
+    <div id="supportWidgetRoot"
+         class="support-widget-root"
+         th:if="${!#strings.startsWith(path, '/support') and !#strings.startsWith(path, '/cskh') and !#strings.startsWith(path, '/admin/support') and (acc == null or (acc.roleid != 1 and acc.roleid != 4))}"
+         th:attr="data-authenticated=${acc != null},
+                  data-user-id=${acc != null ? acc.id : ''},
+                  data-user-name=${acc != null ? (not #strings.isEmpty(acc.fullName) ? acc.fullName : acc.userName) : ''},
+                  data-user-email=${acc != null and acc.email != null ? acc.email : ''},
+                  data-is-staff=${acc != null and (acc.roleid == 1 or acc.roleid == 4)}">
+        <button id="supportWidgetLauncher" type="button" class="support-widget-launcher" aria-expanded="false" aria-controls="supportWidgetPanel">
+            <span class="support-status-dot" id="widgetPresenceDot"></span>
+            <i class="bi bi-chat-dots-fill"></i>
+            <span>Hỗ trợ CSKH</span>
+            <span id="widgetUnreadBadge" class="support-unread-pill d-none">0</span>
+        </button>
+
+        <section id="supportWidgetPanel" class="support-widget-panel" aria-label="Chat hỗ trợ nhanh">
+            <header class="support-widget-header">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <span class="app-brand-mark" style="width:32px;height:32px;flex-shrink:0;">
+                        <i class="bi bi-headset"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="fw-bold small text-white text-truncate">CSKH ShopSpringBoot</div>
+                        <div class="d-flex align-items-center gap-1" style="font-size:11.5px;color:#cbd5e1;">
+                            <span class="support-status-dot" id="widgetHeaderDot"></span>
+                            <span id="widgetPresenceText">Đang kết nối...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                    <a class="btn btn-sm text-white-50 p-1" th:href="@{/support/chat}" title="Mở trang hỗ trợ đầy đủ">
+                        <i class="bi bi-arrows-angle-expand"></i>
+                    </a>
+                    <button id="supportWidgetClose" type="button" class="btn btn-sm text-white p-1" aria-label="Đóng chat">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div class="support-widget-body">
+                <div id="widgetStartView" class="p-3 overflow-auto flex-grow-1">
+                    <div id="widgetStartError" class="alert alert-danger py-2 px-3 small d-none"></div>
+
+                    <form id="widgetStartForm" class="d-flex flex-column gap-2">
+                        <div th:if="${acc == null}">
+                            <label class="form-label small fw-semibold mb-1" for="widgetGuestName">Họ và tên <span class="text-danger">*</span></label>
+                            <input id="widgetGuestName" type="text" class="form-control form-control-sm" placeholder="Ví dụ: Nguyễn Văn A" maxlength="120" required>
+                        </div>
+                        <div th:if="${acc == null}">
+                            <label class="form-label small fw-semibold mb-1" for="widgetGuestEmail">Email (tùy chọn)</label>
+                            <input id="widgetGuestEmail" type="email" class="form-control form-control-sm" placeholder="example@gmail.com" maxlength="150">
+                        </div>
+                        <div>
+                            <label class="form-label small fw-semibold mb-1" for="widgetTopic">Chủ đề hỗ trợ</label>
+                            <select id="widgetTopic" class="input-control" style="min-height:36px;padding:6px 10px;font-size:13.5px;">
+                                <option value="Tư vấn sản phẩm">Tư vấn sản phẩm</option>
+                                <option value="Đơn hàng và Thanh toán">Đơn hàng và Thanh toán</option>
+                                <option value="Tài khoản và Bảo mật">Tài khoản và Bảo mật</option>
+                                <option value="Khiếu nại và Bảo hành">Khiếu nại và Bảo hành</option>
+                                <option value="Hỗ trợ chung">Hỗ trợ chung</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-semibold mb-1" for="widgetInitialMsg">Nội dung cần hỗ trợ <span class="text-danger">*</span></label>
+                            <textarea id="widgetInitialMsg" rows="2" class="form-control form-control-sm" placeholder="Nhập câu hỏi của bạn..." maxlength="2000" required></textarea>
+                        </div>
+                        <button type="submit" class="button button-primary w-100 mt-1" style="min-height:38px;">
+                            <i class="bi bi-send-fill"></i> Bắt đầu chat ngay
+                        </button>
+                    </form>
+                </div>
+
+                <div id="widgetChatView" class="d-none flex-column flex-grow-1 support-thread-view">
+                    <div class="px-3 py-2 border-bottom bg-light d-flex align-items-center justify-content-between gap-2 flex-shrink-0">
+                        <div class="min-w-0">
+                            <span id="widgetRoomCode" class="support-room-code">#SUP</span>
+                            <span id="widgetRoomTopic" class="small fw-semibold text-dark ms-1 text-truncate">Hỗ trợ</span>
+                        </div>
+                        <button id="widgetNewTicketBtn" type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:11.5px;">
+                            + Tạo mới
+                        </button>
+                    </div>
+                    <div id="widgetMessages" class="support-messages-wrap p-3"></div>
+                    <div id="widgetTypingBar" class="support-typing-bar px-3"></div>
+                    <div class="support-composer p-2 px-3">
+                        <div class="support-composer-row">
+                            <textarea id="widgetMsgInput" class="support-composer-input" rows="1" placeholder="Nhập tin nhắn..." maxlength="2000"></textarea>
+                            <button id="widgetSendBtn" type="button" class="button button-primary" style="min-height:42px;padding:0 14px;" aria-label="Gửi">
+                                <i class="bi bi-send-fill"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</th:block>
+</body>
+</html>

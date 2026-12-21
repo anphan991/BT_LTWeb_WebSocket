@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head>
+    <title>Quản lý CSKH Trực tuyến</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <div class="admin-workspace">
+        <header class="admin-header">
+            <div>
+                <h1>Quản lý Chăm sóc Khách hàng Trực tuyến</h1>
+            </div>
+            <div class="admin-header-meta">
+                <span class="d-inline-flex align-items-center gap-2">
+                    <span class="support-status-dot connecting" id="agentWsDot"></span>
+                    <strong id="agentWsStatus">Đang kết nối...</strong>
+                </span>
+                <a class="admin-button admin-button-secondary" th:href="@{/support/chat}">
+                    <i class="bi bi-chat-dots"></i> Giao diện Khách
+                </a>
+            </div>
+        </header>
+
+        <th:block th:replace="~{fragments/support-desk :: deskWorkspace(true)}"></th:block>
+    </div>
+</th:block>
+
+<th:block layout:fragment="scripts">
+    <script th:src="@{/webjars/sockjs-client/1.5.1/sockjs.min.js}"></script>
+    <script th:src="@{/webjars/stomp-websocket/2.3.4/stomp.min.js}"></script>
+    <script th:src="@{/js/support-ws-client.js(v='20261221-v4')}"></script>
+    <script th:src="@{/js/support-admin.js(v='20261221-v3')}"></script>
+</th:block>
+</body>
+</html>

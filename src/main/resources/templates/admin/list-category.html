@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head>
+    <title>Danh mục và Quản trị</title>
+</head>
+<body>
+<th:block layout:fragment="content" th:with="acc=${currentUser != null ? currentUser : (session != null ? session.account : null)}">
+    <main class="admin-main">
+        <div class="admin-stats">
+            <div class="admin-stat">
+                <div class="admin-stat-label">Danh mục</div>
+                <div class="admin-stat-value" th:text="${totalCategories}">0</div>
+            </div>
+            <div class="admin-stat">
+                <div class="admin-stat-label">Tài khoản</div>
+                <div class="admin-stat-value" th:text="${totalUsers}">0</div>
+            </div>
+            <div class="admin-stat">
+                <div class="admin-stat-label">Quyền hiện tại</div>
+                <div class="admin-stat-value"
+                     th:text="${acc != null and acc.roleid == 1 ? 'Admin CRUD' : 'Manager'}">Admin CRUD</div>
+            </div>
+        </div>
+
+        <div class="admin-alert" th:if="${param.forbidden != null and param.forbidden[0] == '1'}">
+            Chỉ Quản trị viên (Admin) mới có quyền thêm, sửa, xóa hoặc quản lý chi tiết tài khoản.
+        </div>
+        <div class="admin-alert" th:if="${not #strings.isEmpty(dbError)}" th:text="${dbError}"></div>
+        <div class="admin-alert" th:if="${not #strings.isEmpty(userError)}" th:text="${userError}"></div>
+
+        <div class="admin-alert admin-alert-success" th:if="${param.userAdded != null and param.userAdded[0] == '1'}">Đã thêm tài khoản mới thành công.</div>
+        <div class="admin-alert admin-alert-success" th:if="${param.userUpdated != null and param.userUpdated[0] == '1'}">Đã cập nhật thông tin tài khoản thành công.</div>
+        <div class="admin-alert admin-alert-success" th:if="${param.userDeleted != null and param.userDeleted[0] == '1'}">Đã xóa tài khoản.</div>
+        <div class="admin-alert" th:if="${param.userError != null and param.userError[0] == 'self'}">Không thể xóa tài khoản đang đăng nhập.</div>
+        <div class="admin-alert" th:if="${param.userError != null and param.userError[0] == 'missing'}">Không tìm thấy tài khoản cần thao tác.</div>
+        <div class="admin-alert" th:if="${param.userError != null and param.userError[0] == 'delete'}">Không thể xóa tài khoản. Vui lòng thử lại.</div>
+
+        <div class="admin-alert admin-alert-success" th:if="${param.categoryAdded != null and param.categoryAdded[0] == '1'}">Đã thêm danh mục mới thành công.</div>
+        <div class="admin-alert admin-alert-success" th:if="${param.categoryUpdated != null and param.categoryUpdated[0] == '1'}">Đã cập nhật danh mục thành công.</div>
+        <div class="admin-alert admin-alert-success" th:if="${param.categoryDeleted != null and param.categoryDeleted[0] == '1'}">Đã xóa danh mục.</div>
+        <div class="admin-alert" th:if="${param.categoryError != null and param.categoryError[0] == 'missing'}">Không tìm thấy danh mục cần thao tác.</div>
+        <div class="admin-alert" th:if="${param.categoryError != null and param.categoryError[0] == 'delete'}">Không thể xóa danh mục. Vui lòng thử lại.</div>
+        <div class="admin-alert" th:if="${param.categoryError != null and param.categoryError[0] == 'load'}">Không thể tải thông tin danh mục. Vui lòng thử lại.</div>
+
+        <section class="admin-panel">
+            <div class="admin-panel-header">
+                <div class="admin-panel-title">
+                    <h2>Danh mục sản phẩm</h2>
+                    <p>Thêm, chỉnh sửa, tìm kiếm, phân trang hoặc xóa danh mục.</p>
+                </div>
+                <div class="admin-toolbar">
+                    <form class="admin-search" th:action="@{/admin/category/list}" method="get">
+                        <input type="hidden" name="userKeyword" th:if="${not #strings.isEmpty(userKeyword)}" th:value="${userKeyword}">
+                        <input type="hidden" name="userRole" th:if="${userRole != null}" th:value="${userRole}">
+                        <input type="hidden" name="userPage" th:if="${userCurrentPage != null and userCurrentPage > 1}" th:value="${userCurrentPage}">
+                        <input type="search" name="keyword" th:value="${keyword}" placeholder="Tìm tên danh mục" aria-label="Tìm danh mục">
+                        <button type="submit">Tìm kiếm</button>
+                        <a class="admin-button admin-button-secondary"
+                           th:if="${not #strings.isEmpty(keyword)}"
+                           th:href="@{/admin/category/list(userKeyword=${userKeyword}, userRole=${userRole}, userPage=${userCurrentPage != null and userCurrentPage > 1 ? userCurrentPage : null})}">Đặt lại</a>
+                    </form>
+                    <a class="admin-button admin-button-primary" th:href="@{/admin/category/add}">Thêm danh mục</a>
+                </div>
+            </div>
+
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Hình ảnh</th>
+                            <th>Tên danh mục</th>
+                            <th>ID</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="cate, status : ${cateList}">
+                            <td class="admin-id" th:text="${pageOffset + status.index + 1}">1</td>
+                            <td>
+                                <div class="admin-thumb"
+                                     th:classappend="${cate.icon == null or #strings.endsWith(cate.icon, '.svg')} ? ' is-svg-icon' : ''">
+                                    <img th:src="${cate.externalIcon} ? ${cate.icon} : @{/image(fname=${cate.icon})}"
+                                         th:alt="${cate.catename}">
+                                </div>
+                            </td>
+                            <td><strong th:text="${cate.catename}">Danh mục</strong></td>
+                            <td class="admin-id" th:text="${'#' + cate.id}">#1</td>
+                            <td>
+                                <div class="admin-actions">
+                                    <a class="admin-action admin-action-edit" th:href="@{/admin/category/edit(id=${cate.id})}">Sửa</a>
+                                    <a class="admin-action admin-action-delete" th:href="@{/admin/category/delete(id=${cate.id})}">Xóa</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(cateList)}">
+                            <td class="admin-empty" colspan="5">Không tìm thấy danh mục phù hợp.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <nav class="admin-pagination" aria-label="Phân trang danh mục" th:if="${filteredCategories != null and filteredCategories > 0}">
+                <span class="admin-pagination-info">
+                    Trang <span th:text="${currentPage}">1</span> / <span th:text="${totalPages}">1</span> (<span th:text="${filteredCategories}">0</span> danh mục)
+                </span>
+                <div class="admin-pagination-links" th:if="${totalPages != null and totalPages > 1}">
+                    <a class="admin-page-link"
+                       th:if="${currentPage > 1}"
+                       th:href="@{/admin/category/list(page=${currentPage - 1}, keyword=${keyword}, userKeyword=${userKeyword}, userRole=${userRole}, userPage=${userCurrentPage != null and userCurrentPage > 1 ? userCurrentPage : null})}">Trước</a>
+                    <a class="admin-page-link"
+                       th:each="p : ${#numbers.sequence(1, totalPages)}"
+                       th:classappend="${p == currentPage ? 'active' : ''}"
+                       th:href="@{/admin/category/list(page=${p}, keyword=${keyword}, userKeyword=${userKeyword}, userRole=${userRole}, userPage=${userCurrentPage != null and userCurrentPage > 1 ? userCurrentPage : null})}"
+                       th:text="${p}">1</a>
+                    <a class="admin-page-link"
+                       th:if="${currentPage < totalPages}"
+                       th:href="@{/admin/category/list(page=${currentPage + 1}, keyword=${keyword}, userKeyword=${userKeyword}, userRole=${userRole}, userPage=${userCurrentPage != null and userCurrentPage > 1 ? userCurrentPage : null})}">Sau</a>
+                </div>
+            </nav>
+        </section>
+
+        <section class="admin-panel" id="users-section">
+            <div class="admin-panel-header">
+                <div class="admin-panel-title">
+                    <h2>Tài khoản</h2>
+                    <p>Quản lý tài khoản, tìm kiếm, phân trang và phân quyền truy cập.</p>
+                </div>
+                <div class="admin-toolbar">
+                    <form class="admin-search" th:action="@{/admin/category/list} + '#users-section'" method="get">
+                        <input type="hidden" name="keyword" th:if="${not #strings.isEmpty(keyword)}" th:value="${keyword}">
+                        <input type="hidden" name="page" th:if="${currentPage != null and currentPage > 1}" th:value="${currentPage}">
+                        <input type="search" name="userKeyword" th:value="${userKeyword}" placeholder="Tìm username, tên, email, SĐT" aria-label="Tìm tài khoản">
+                        <select name="userRole" aria-label="Lọc theo vai trò">
+                            <option value="" th:selected="${userRole == null}">Tất cả vai trò</option>
+                            <option value="1" th:selected="${userRole == 1}">Admin</option>
+                            <option value="2" th:selected="${userRole == 2}">Manager</option>
+                            <option value="4" th:selected="${userRole == 4}">CSKH</option>
+                            <option value="5" th:selected="${userRole == 5}">Member</option>
+                        </select>
+                        <button type="submit">Tìm kiếm</button>
+                        <a class="admin-button admin-button-secondary"
+                           th:if="${not #strings.isEmpty(userKeyword) or userRole != null}"
+                           th:href="@{/admin/category/list(keyword=${keyword}, page=${currentPage != null and currentPage > 1 ? currentPage : null})} + '#users-section'">Đặt lại</a>
+                    </form>
+                    <th:block th:if="${acc != null and acc.roleid == 1}">
+                        <a class="admin-button admin-button-secondary" th:href="@{/admin/user/list}">Trang quản lý riêng</a>
+                        <a class="admin-button admin-button-primary" th:href="@{/admin/user/add}">Thêm tài khoản</a>
+                    </th:block>
+                </div>
+            </div>
+
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>ID</th>
+                            <th>Tên đăng nhập</th>
+                            <th>Họ và tên</th>
+                            <th>Liên hệ</th>
+                            <th>Số sản phẩm</th>
+                            <th>Vai trò và Trạng thái</th>
+                            <th th:if="${acc != null and acc.roleid == 1}">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="u, uStatus : ${userList}"
+                            th:with="pCount=${productCounts != null and productCounts[u.id] != null ? productCounts[u.id] : 0}">
+                            <td class="admin-id" th:text="${userPageOffset + uStatus.index + 1}">1</td>
+                            <td class="admin-id" th:text="${'#' + u.id}">#1</td>
+                            <td><strong th:text="${u.userName}">username</strong></td>
+                            <td th:text="${u.fullName}">Họ và tên</td>
+                            <td class="admin-id">
+                                <span th:text="${not #strings.isEmpty(u.email) ? u.email : '-'}"></span>
+                                <span th:if="${not #strings.isEmpty(u.phone)}" th:text="${' - ' + u.phone}"></span>
+                            </td>
+                            <td>
+                                <a class="admin-action admin-action-edit"
+                                   th:href="@{/products(uid=${u.id})}"
+                                   th:text="${pCount + ' SP'}">0 SP</a>
+                            </td>
+                            <td>
+                                <span class="admin-role"
+                                      th:classappend="${(u.roleid != 1 and u.roleid != 2 and u.roleid != 4) ? ' member' : ''}"
+                                      th:text="${u.roleid == 1 ? 'Admin' : (u.roleid == 2 ? 'Manager' : (u.roleid == 4 ? 'CSKH' : 'Member'))}">Member</span>
+                                <span th:if="${u.status == 0}" class="admin-role"
+                                      style="background:#fff2e8;color:#d4380d;border:1px solid #ffbb96;margin-left:4px;">Chờ kích hoạt</span>
+                                <span th:if="${u.status != 0}" class="admin-role"
+                                      style="background:#f6ffed;color:#389e0d;border:1px solid #b7eb8f;margin-left:4px;">Đã kích hoạt</span>
+                            </td>
+                            <td th:if="${acc != null and acc.roleid == 1}">
+                                <div class="admin-actions">
+                                    <a class="admin-action admin-action-edit" th:href="@{/admin/user/edit(id=${u.id})}">Sửa</a>
+                                    <a class="admin-action admin-action-delete"
+                                       th:if="${u.id != acc.id}"
+                                       th:href="@{/admin/user/delete(id=${u.id})}">Xóa</a>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(userList)}">
+                            <td class="admin-empty" th:attr="colspan=${(acc != null and acc.roleid == 1) ? 8 : 7}">Không tìm thấy tài khoản phù hợp.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <nav class="admin-pagination" aria-label="Phân trang tài khoản" th:if="${filteredUsers != null and filteredUsers > 0}">
+                <span class="admin-pagination-info">
+                    Trang <span th:text="${userCurrentPage}">1</span> / <span th:text="${userTotalPages}">1</span> (<span th:text="${filteredUsers}">0</span> tài khoản)
+                </span>
+                <div class="admin-pagination-links" th:if="${userTotalPages != null and userTotalPages > 1}">
+                    <a class="admin-page-link"
+                       th:if="${userCurrentPage > 1}"
+                       th:href="@{/admin/category/list(userPage=${userCurrentPage - 1}, userKeyword=${userKeyword}, userRole=${userRole}, keyword=${keyword}, page=${currentPage != null and currentPage > 1 ? currentPage : null})} + '#users-section'">Trước</a>
+                    <a class="admin-page-link"
+                       th:each="up : ${#numbers.sequence(1, userTotalPages)}"
+                       th:classappend="${up == userCurrentPage ? 'active' : ''}"
+                       th:href="@{/admin/category/list(userPage=${up}, userKeyword=${userKeyword}, userRole=${userRole}, keyword=${keyword}, page=${currentPage != null and currentPage > 1 ? currentPage : null})} + '#users-section'"
+                       th:text="${up}">1</a>
+                    <a class="admin-page-link"
+                       th:if="${userCurrentPage < userTotalPages}"
+                       th:href="@{/admin/category/list(userPage=${userCurrentPage + 1}, userKeyword=${userKeyword}, userRole=${userRole}, keyword=${keyword}, page=${currentPage != null and currentPage > 1 ? currentPage : null})} + '#users-section'">Sau</a>
+                </div>
+            </nav>
+        </section>
+    </main>
+</th:block>
+</body>
+</html>

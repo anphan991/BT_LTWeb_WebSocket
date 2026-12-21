@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <title layout:title-pattern="$CONTENT_TITLE - ShopSpringBoot">ShopSpringBoot</title>
+    <th:block th:replace="~{fragments/common-head :: commonAssets}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/css/site.css(v='20261210-v1')}">
+    <th:block layout:fragment="headExtra"></th:block>
+</head>
+<body class="d-flex flex-column min-vh-100"
+      th:classappend="${((currentPath == '/' or currentPath == '/index') and currentUser == null and (session == null or session.account == null)) ? 'landing-page' : ''}">
+
+    <header th:replace="~{fragments/header :: header}"></header>
+
+    <div class="app-main-wrap">
+        <th:block layout:fragment="content"></th:block>
+    </div>
+
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+    <th:block th:replace="~{fragments/support-widget :: supportWidget}"></th:block>
+
+    <th:block th:replace="~{fragments/common-head :: validationJs}"></th:block>
+    <script th:src="@{/webjars/sockjs-client/1.5.1/sockjs.min.js}"></script>
+    <script th:src="@{/webjars/stomp-websocket/2.3.4/stomp.min.js}"></script>
+    <script th:src="@{/js/support-ws-client.js(v='20261221-v4')}"></script>
+    <script th:src="@{/js/support-widget.js(v='20261221-v3')}"></script>
+    <th:block layout:fragment="scripts"></th:block>
+</body>
+</html>

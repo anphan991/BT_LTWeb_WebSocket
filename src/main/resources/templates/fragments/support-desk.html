@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="deskWorkspace(adminMode)">
+    <div id="adminSupportRoot"
+         class="admin-main"
+         style="max-width:none;"
+         th:attr="data-initial-room=${initialRoomCode},
+                  data-ws-token=${pageSupportToken != null ? pageSupportToken : ''},
+                  data-is-admin=${adminMode}">
+
+        <div id="agentErrorBanner" class="alert alert-danger d-none py-2 px-3 small mb-3" role="alert"></div>
+
+        <div class="support-desk-stats">
+            <div class="support-desk-stat">
+                <div class="support-desk-stat-label">Đang chờ tiếp nhận</div>
+                <div class="support-desk-stat-value text-warning" id="statOpenCount" th:text="${supportStats['openCount']}">0</div>
+            </div>
+            <div class="support-desk-stat">
+                <div class="support-desk-stat-label">Đang hỗ trợ</div>
+                <div class="support-desk-stat-value text-primary" id="statInProgressCount" th:text="${supportStats['inProgressCount']}">0</div>
+            </div>
+            <div class="support-desk-stat">
+                <div class="support-desk-stat-label">Đã giải quyết</div>
+                <div class="support-desk-stat-value text-success" id="statResolvedCount" th:text="${supportStats['resolvedCount']}">0</div>
+            </div>
+            <div class="support-desk-stat">
+                <div class="support-desk-stat-label">Tin khách chưa đọc</div>
+                <div class="support-desk-stat-value text-danger" id="statUnreadCount" th:text="${supportStats['totalUnreadForAgent']}">0</div>
+            </div>
+        </div>
+
+        <section class="support-desk-shell">
+            <!-- Left: Live Customer Queue -->
+            <aside class="support-card support-sidebar-panel">
+                <div class="support-panel-head">
+                    <h2><i class="bi bi-inbox-fill text-primary me-1"></i> Hàng đợi hỗ trợ</h2>
+                    <button id="btnRefreshAgentRooms" type="button" class="btn btn-sm btn-outline-secondary rounded-3" title="Làm mới">
+                        <i class="bi bi-arrow-clockwise"></i>
+                    </button>
+                </div>
+
+                <div class="p-2 px-3 border-bottom bg-white">
+                    <input id="agentRoomSearch" type="search" class="form-control form-control-sm"
+                           placeholder="Tìm mã phòng, tên khách, chủ đề...">
+                </div>
+
+                <div class="support-filter-pills" id="agentStatusFilters">
+                    <button type="button" class="support-filter-pill active" data-status="ALL">Tất cả</button>
+                    <button type="button" class="support-filter-pill" data-status="OPEN">Đang chờ</button>
+                    <button type="button" class="support-filter-pill" data-status="IN_PROGRESS">Đang xử lý</button>
+                    <button type="button" class="support-filter-pill" data-status="RESOLVED">Đã xong</button>
+                </div>
+
+                <div id="agentRoomList" class="support-room-list">
+                    <div class="text-center text-muted small py-4">Đang tải danh sách yêu cầu...</div>
+                </div>
+            </aside>
+
+            <!-- Center: Active Chat Stream -->
+            <section class="support-card support-chat-panel">
+                <div id="agentEmptyState" class="d-flex flex-column align-items-center justify-content-center text-center p-5 flex-grow-1">
+                    <div class="dashboard-kpi-icon mb-3" style="width:58px;height:58px;font-size:24px;">
+                        <i class="bi bi-headset"></i>
+                    </div>
+                    <h2 class="h5 fw-bold text-dark mb-1">Chọn một cuộc hội thoại để bắt đầu hỗ trợ</h2>
+                    <p class="small text-muted mb-0" style="max-width:360px;">
+                        Mọi yêu cầu mới từ khách hàng sẽ tự động hiển thị ở danh sách bên trái theo thời gian thực.
+                    </p>
+                </div>
+
+                <div id="agentThreadView" class="d-none flex-column flex-grow-1 support-thread-view">
+                    <div class="support-panel-head flex-wrap">
+                        <div class="min-w-0">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span id="agentActiveRoomCode" class="support-room-code">#SUP</span>
+                                <span id="agentActiveStatusBadge" class="support-badge-status OPEN">Đang chờ</span>
+                                <span id="agentActiveTopic" class="badge bg-light text-secondary border">Chủ đề</span>
+                            </div>
+                            <h2 id="agentActiveTitle" class="mt-1 text-truncate">Khách hàng</h2>
+                            <div id="agentActiveSubMeta" class="small text-muted">Chi tiết phòng chat</div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <button id="btnAgentClaim" type="button" class="btn btn-primary btn-sm fw-semibold rounded-3">
+                                <i class="bi bi-person-check"></i> Tiếp nhận
+                            </button>
+                            <button id="btnAgentResolve" type="button" class="btn btn-outline-success btn-sm fw-semibold rounded-3">
+                                <i class="bi bi-check2-circle"></i> Đã giải quyết
+                            </button>
+                            <button id="btnAgentReopen" type="button" class="btn btn-outline-secondary btn-sm fw-semibold rounded-3 d-none">
+                                <i class="bi bi-arrow-counterclockwise"></i> Mở lại
+                            </button>
+                            <div th:if="${adminMode}" class="d-inline-flex align-items-center gap-1" id="agentDeleteGroup">
+                                <button id="btnAgentDelete" type="button" class="btn btn-outline-danger btn-sm fw-semibold rounded-3">
+                                    <i class="bi bi-trash3"></i> Xóa hội thoại
+                                </button>
+                                <span id="agentDeleteConfirmBar"
+                                      class="d-none align-items-center gap-1 bg-danger-subtle border border-danger-subtle rounded-3 px-2 py-1">
+                                    <span class="small text-danger fw-semibold">Xóa phòng?</span>
+                                    <button id="btnAgentDeleteConfirm" type="button" class="btn btn-danger btn-sm py-0 px-2 fw-semibold">Xác nhận</button>
+                                    <button id="btnAgentDeleteCancel" type="button" class="btn btn-light btn-sm py-0 px-2">Hủy</button>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="agentMessagesBox" class="support-messages-wrap"></div>
+                    <div id="agentTypingBar" class="support-typing-bar"></div>
+
+                    <div class="support-composer">
+                        <div class="support-quick-replies">
+                            <button type="button"
+                                    class="support-quick-reply-btn"
+                                    th:each="qr : ${quickReplies}"
+                                    th:attr="data-reply=${qr}"
+                                    th:text="${qr}">Mẫu trả lời</button>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary btn-sm dropdown-toggle rounded-3" type="button"
+                                        id="btnAgentProductDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-box-seam me-1"></i> Gửi gợi ý sản phẩm
+                                </button>
+                                <ul id="agentProductMenu" class="dropdown-menu shadow-sm" style="max-height:240px;overflow-y:auto;min-width:290px;">
+                                    <li class="dropdown-item small text-muted">Đang tải sản phẩm...</li>
+                                </ul>
+                            </div>
+                            <span class="small text-muted">Nhấn <code>Enter</code> để gửi, <code>Shift + Enter</code> xuống dòng</span>
+                        </div>
+
+                        <div class="support-composer-row">
+                            <textarea id="agentMessageInput" class="support-composer-input" rows="1"
+                                      placeholder="Nhập câu trả lời cho khách hàng..." maxlength="2000"></textarea>
+                            <button id="agentSendBtn" type="button" class="button button-primary">
+                                <i class="bi bi-send-fill"></i> Gửi trả lời
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right: Customer & WebSocket Context -->
+            <aside class="support-card support-chat-panel support-desk-context">
+                <div class="support-panel-head">
+                    <h3><i class="bi bi-person-vcard text-primary me-1"></i> Hồ sơ yêu cầu</h3>
+                </div>
+                <div class="support-info-card">
+                    <div class="support-info-item">
+                        <span>Khách hàng</span>
+                        <strong id="ctxCustomerName">-</strong>
+                    </div>
+                    <div class="support-info-item">
+                        <span>Loại tài khoản</span>
+                        <strong id="ctxCustomerType">-</strong>
+                    </div>
+                    <div class="support-info-item">
+                        <span>Email liên hệ</span>
+                        <strong id="ctxCustomerEmail">-</strong>
+                    </div>
+                    <div class="support-info-item">
+                        <span>Nhân viên phụ trách</span>
+                        <strong id="ctxAgentName">Chưa phân công</strong>
+                    </div>
+                    <div class="support-info-item">
+                        <span>Sản phẩm liên quan</span>
+                        <div id="ctxProductWrap">
+                            <strong class="text-muted">Không có</strong>
+                        </div>
+                    </div>
+                    <div class="support-info-item border-bottom-0 pb-0">
+                        <span>Mã phòng hỗ trợ</span>
+                        <strong id="ctxRoomCodeDisplay" class="small text-primary">-</strong>
+                    </div>
+                </div>
+            </aside>
+        </section>
+    </div>
+</th:block>
+</body>
+</html>

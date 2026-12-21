@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main}">
+<head>
+    <title>Xác thực mã OTP</title>
+    <th:block layout:fragment="headExtra">
+        <style>
+            .otp-input-field {
+                text-align: center;
+                font-size: 26px;
+                font-weight: 700;
+                letter-spacing: 8px;
+                font-family: monospace;
+            }
+            .otp-email-box {
+                margin-bottom: 20px;
+                padding: 12px 14px;
+                background: #f7f9fc;
+                border-left: 3px solid var(--accent);
+                border-radius: 4px;
+                font-size: 13.5px;
+                color: #364152;
+            }
+            .otp-email-box strong { color: var(--ink); }
+            .resend-box {
+                margin-top: 18px;
+                text-align: center;
+                font-size: 13px;
+            }
+            .resend-box form { display: inline; }
+            .resend-button {
+                background: none;
+                border: none;
+                padding: 0;
+                color: var(--accent);
+                font-weight: 600;
+                cursor: pointer;
+                text-decoration: underline;
+            }
+            .resend-button:hover { color: var(--accent-dark); }
+        </style>
+    </th:block>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <main class="auth-page">
+        <section class="auth-card" aria-labelledby="otp-title">
+            <div class="auth-header">
+                <h1 id="otp-title" th:text="${type == 'FORGOT_PASSWORD' ? 'Xác thực đặt lại mật khẩu' : 'Kích hoạt tài khoản'}">
+                    Kích hoạt tài khoản
+                </h1>
+                <p th:text="${type == 'FORGOT_PASSWORD' ? 'Nhập mã OTP 6 chữ số đã gửi tới email để đặt lại mật khẩu.' : 'Nhập mã OTP 6 chữ số để kích hoạt tài khoản của bạn.'}">
+                </p>
+            </div>
+
+            <div class="otp-email-box">
+                Mã OTP đã gửi tới: <strong th:text="${email}">email@domain.com</strong>
+            </div>
+
+            <div class="alert alert-success" th:if="${param.resent != null and param.resent[0] == '1'}">
+                Đã gửi lại mã OTP mới. Vui lòng kiểm tra hộp thư (hoặc console).
+            </div>
+
+            <div class="alert alert-danger" th:if="${alert != null}" th:text="${alert}"></div>
+
+            <form id="verifyOtpForm" th:action="@{/verify-otp}" method="post" novalidate>
+                <input type="hidden" name="csrfToken" th:value="${session != null ? session.csrfToken : ''}">
+                <input type="hidden" name="email" th:value="${email}">
+                <input type="hidden" name="type" th:value="${type}">
+
+                <div class="field-group">
+                    <label for="otp">Mã OTP (6 chữ số)</label>
+                    <input id="otp"
+                           class="input-control otp-input-field"
+                           th:classappend="${errors != null and errors['otp'] != null ? 'is-invalid' : ''}"
+                           type="text"
+                           name="otp"
+                           maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+                           placeholder="000000" required autofocus autocomplete="one-time-code">
+                    <div class="invalid-feedback"
+                         th:classappend="${errors != null and errors['otp'] != null ? 'd-block' : ''}"
+                         th:text="${errors != null ? errors['otp'] : ''}"></div>
+                </div>
+
+                <p class="form-note">Mã OTP có hiệu lực trong 5 phút. Vui lòng không chia sẻ mã này.</p>
+
+                <button class="button button-primary auth-submit" type="submit" style="margin-top: 14px;">Xác nhận</button>
+            </form>
+
+            <div class="resend-box">
+                Chưa nhận được mã?
+                <form th:action="@{/resend-otp}" method="post">
+                    <input type="hidden" name="csrfToken" th:value="${session != null ? session.csrfToken : ''}">
+                    <input type="hidden" name="email" th:value="${email}">
+                    <input type="hidden" name="type" th:value="${type}">
+                    <button type="submit" class="resend-button">Gửi lại mã OTP</button>
+                </form>
+            </div>
+
+            <div class="auth-note">
+                Quay lại <a th:href="@{/login}">Đăng nhập</a>
+            </div>
+        </section>
+    </main>
+</th:block>
+
+<th:block layout:fragment="scripts">
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            window.ShopValidation.attach('verifyOtpForm', function (form) {
+                var otp = form.otp.value.trim();
+                if (!/^[0-9]{6}$/.test(otp)) {
+                    window.ShopValidation.setError(form.otp, 'Mã OTP phải gồm đúng 6 chữ số.');
+                    return false;
+                }
+                return true;
+            });
+        });
+    </script>
+</th:block>
+</body>
+</html>

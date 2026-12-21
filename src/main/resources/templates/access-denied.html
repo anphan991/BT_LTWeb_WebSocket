@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Không có quyền truy cập - ShopSpringBoot</title>
+    <th:block th:replace="~{fragments/common-head :: commonAssets}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/css/site.css(v='20261210-v1')}">
+</head>
+<body class="d-flex flex-column min-vh-100">
+
+    <header th:replace="~{fragments/header :: header}"></header>
+
+    <div class="app-main-wrap">
+        <main class="error-page">
+            <section class="error-card">
+                <h1>403 - Không có quyền truy cập</h1>
+                <p>Tài khoản của bạn không có quyền thực hiện thao tác hoặc truy cập trang quản trị này.</p>
+                <div class="d-flex gap-2 justify-content-center flex-wrap">
+                    <a class="button button-primary" th:href="@{/home}">Về trang thành viên</a>
+                    <a class="button button-secondary" th:href="@{/}">Trang chủ</a>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main}">
+<head>
+    <title th:text="${product.name}">Chi tiết sản phẩm</title>
+</head>
+<body>
+<th:block layout:fragment="content"
+          th:with="acc=${currentUser != null ? currentUser : (session != null ? session.account : null)},
+                   canManage=${acc != null and (acc.roleid == 1 or acc.roleid == 2 or acc.id == product.userId)}">
+    <main class="page-container" style="max-width: 900px; margin: 28px auto;">
+        <section class="panel p-4 rounded-4 shadow-sm bg-white">
+            <div class="row g-4 align-items-start">
+                <div class="col-md-5">
+                    <img th:src="${product.externalImage} ? ${product.images} : @{/image(fname=${not #strings.isEmpty(product.images) ? product.images : 'default-product.svg'})}"
+                         th:alt="${product.name}"
+                         style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;border:1px solid #e2e8f0;">
+                </div>
+                <div class="col-md-7">
+                    <span class="badge bg-primary-subtle text-primary mb-2"
+                          th:text="${not #strings.isEmpty(product.categoryName) ? product.categoryName : 'Chưa phân loại'}">Danh mục</span>
+                    <h1 class="h3 mb-2" th:text="${product.name}">Tên sản phẩm</h1>
+                    <div class="h4 text-primary fw-bold mb-3"
+                         th:text="${#numbers.formatDecimal(product.price, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</div>
+                    <p class="text-secondary mb-3"
+                       th:text="${not #strings.isEmpty(product.description) ? product.description : 'Chưa có mô tả chi tiết cho sản phẩm này.'}">Mô tả</p>
+                    <ul class="list-unstyled small text-muted mb-4">
+                        <li><strong>Tồn kho:</strong> <span th:text="${product.quantity}">0</span></li>
+                        <li><strong>Trạng thái:</strong> <span th:text="${product.status == 1 ? 'Đang bán' : 'Tạm ẩn'}">Đang bán</span></li>
+                        <li>
+                            <strong>Người đăng:</strong>
+                            <a th:if="${acc != null and acc.roleid != 4}" th:href="@{/products(uid=${product.userId})}"
+                               th:text="${not #strings.isEmpty(product.userFullName) ? product.userFullName : product.username}">admin</a>
+                            <span th:if="${acc == null or acc.roleid == 4}"
+                                  th:text="${not #strings.isEmpty(product.userFullName) ? product.userFullName : product.username}">admin</span>
+                        </li>
+                    </ul>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="button button-secondary"
+                           th:href="${acc != null and acc.roleid != 4} ? @{/products} : @{/}"
+                           th:text="${acc != null and acc.roleid != 4 ? 'Quay lại' : 'Về trang chủ'}">Quay lại</a>
+                        <a class="button button-secondary"
+                           th:if="${acc == null or (acc.roleid != 1 and acc.roleid != 4)}"
+                           th:href="@{/support/chat(productId=${product.id})}">
+                            <i class="bi bi-chat-dots"></i> Hỏi CSKH về sản phẩm
+                        </a>
+                        <a class="button button-primary" th:if="${canManage}" th:href="@{/products/edit/{id}(id=${product.id})}">Chỉnh sửa</a>
+                        <a class="btn btn-outline-danger" th:if="${canManage}" th:href="@{/products/delete/{id}(id=${product.id})}">Xóa sản phẩm</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</th:block>
+</body>
+</html>

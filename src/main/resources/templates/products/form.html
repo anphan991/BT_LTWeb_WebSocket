@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main}">
+<head>
+    <title th:text="${formMode == 'edit' ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm'}">Sản phẩm</title>
+</head>
+<body>
+<th:block layout:fragment="content" th:with="isEdit=${formMode == 'edit'}">
+    <main class="page-container" style="max-width: 780px; margin: 28px auto;">
+        <section class="panel p-4 rounded-4 shadow-sm bg-white">
+            <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                <h1 class="h4 mb-0" th:text="${isEdit ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới'}">Thêm sản phẩm</h1>
+                <a class="button button-secondary" th:href="@{/products}">Quay lại danh sách</a>
+            </div>
+
+            <div class="alert alert-danger" th:if="${not #strings.isEmpty(alert)}" th:text="${alert}"></div>
+
+            <form th:object="${product}"
+                  th:action="${isEdit} ? @{/products/edit/{id}(id=${product.id})} : @{/products/add}"
+                  method="post"
+                  enctype="multipart/form-data"
+                  novalidate>
+                <input type="hidden" th:field="*{id}">
+                <input type="hidden" th:field="*{images}">
+
+                <div class="mb-3">
+                    <label for="name" class="form-label fw-semibold">Tên sản phẩm</label>
+                    <input id="name" type="text" class="form-control" th:field="*{name}" required maxlength="200">
+                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label for="price" class="form-label fw-semibold">Giá bán (VNĐ)</label>
+                        <input id="price" type="number" min="0" step="1000" class="form-control" th:field="*{price}" required>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="quantity" class="form-label fw-semibold">Số lượng tồn kho</label>
+                        <input id="quantity" type="number" min="0" class="form-control" th:field="*{quantity}" required>
+                        <div class="text-danger small mt-1" th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="categoryId" class="form-label fw-semibold">Danh mục</label>
+                        <select id="categoryId" class="form-select" th:field="*{categoryId}">
+                            <option value="">-- Chọn danh mục --</option>
+                            <option th:each="c : ${categories}"
+                                    th:value="${c.cateid}"
+                                    th:text="${c.catename}">Danh mục</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label fw-semibold">Mô tả sản phẩm</label>
+                    <textarea id="description" rows="4" class="form-control" th:field="*{description}" maxlength="2000"></textarea>
+                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="imageFile" class="form-label fw-semibold">Ảnh sản phẩm</label>
+                    <div class="d-flex align-items-center gap-3 mb-2" th:if="${not #strings.isEmpty(product.images)}">
+                        <img th:src="${product.externalImage} ? ${product.images} : @{/image(fname=${product.images})}"
+                             alt="Ảnh hiện tại"
+                             style="width:88px;height:88px;object-fit:cover;object-position:center;border-radius:10px;border:1px solid #e2e8f0;">
+                        <span class="small text-muted">Chọn ảnh mới nếu muốn thay thế ảnh hiện tại.</span>
+                    </div>
+                    <input id="imageFile" type="file" name="imageFile" accept="image/*" class="form-control">
+                    <div class="text-danger small mt-1" th:if="${#fields.hasErrors('images')}" th:errors="*{images}"></div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="status" class="form-label fw-semibold">Trạng thái</label>
+                    <select id="status" class="form-select" th:field="*{status}">
+                        <option value="1">Đang bán</option>
+                        <option value="0">Tạm ẩn</option>
+                    </select>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button class="button button-primary" type="submit"
+                            th:text="${isEdit ? 'Lưu thay đổi' : 'Thêm sản phẩm'}">Lưu sản phẩm</button>
+                    <a class="button button-secondary" th:href="@{/products}">Hủy</a>
+                </div>
+            </form>
+        </section>
+    </main>
+</th:block>
+</body>
+</html>

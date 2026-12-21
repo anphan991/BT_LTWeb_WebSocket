@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head>
+    <title>Xóa tài khoản</title>
+</head>
+<body>
+<th:block layout:fragment="content"
+          th:with="backListUrl=${returnTo == 'users' ? '/admin/user/list' : '/admin/category/list#users-section'}">
+    <main class="admin-form-container">
+        <section class="admin-form-card">
+            <div class="admin-form-header">
+                <h1>Xóa tài khoản</h1>
+                <a class="admin-back" th:href="@{${backListUrl}}">Quay lại danh sách</a>
+            </div>
+            <div class="admin-form-body" th:if="${user != null}">
+                <p>
+                    Bạn có chắc muốn xóa tài khoản
+                    <strong th:text="${user.userName}">username</strong>
+                    (<span th:text="${user.fullName}">fullname</span>)?
+                </p>
+                <p class="admin-field-hint" th:if="${not #strings.isEmpty(user.email)}">
+                    Email: <span th:text="${user.email}"></span>
+                </p>
+                <p class="admin-field-hint">Thao tác này không thể hoàn tác và sẽ xóa các video / token liên quan của tài khoản.</p>
+                <form th:action="@{/admin/user/delete}" method="post">
+                    <input type="hidden" name="id" th:value="${user.id}">
+                    <input type="hidden" name="csrfToken" th:value="${session != null ? session.csrfToken : ''}">
+                    <input type="hidden" name="returnTo" th:if="${not #strings.isEmpty(returnTo)}" th:value="${returnTo}">
+                    <div class="admin-form-actions">
+                        <button class="admin-button admin-button-danger" type="submit">Xác nhận xóa</button>
+                        <a class="admin-button admin-button-secondary" th:href="@{${backListUrl}}">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+</th:block>
+</body>
+</html>

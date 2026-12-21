@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head>
+    <title>Chỉnh sửa danh mục</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <main class="admin-form-container">
+        <section class="admin-form-card">
+            <div class="admin-form-header">
+                <h1>Chỉnh sửa danh mục</h1>
+                <a class="admin-back" th:href="@{/admin/category/list}">Quay lại danh sách</a>
+            </div>
+            <div class="admin-form-body" th:if="${category != null}">
+                <div class="admin-alert" th:if="${not #strings.isEmpty(alert)}" th:text="${alert}"></div>
+
+                <form id="editCategoryForm"
+                      th:action="@{/admin/category/edit(csrfToken=${session != null ? session.csrfToken : ''})}"
+                      method="post"
+                      enctype="multipart/form-data"
+                      novalidate>
+                    <input type="hidden" name="csrfToken" th:value="${session != null ? session.csrfToken : ''}">
+                    <input type="hidden" name="id" th:value="${category.cateid}">
+
+                    <div class="admin-field">
+                        <label for="catename">Tên danh mục</label>
+                        <input id="catename"
+                               th:classappend="${errors != null and errors['catename'] != null ? 'is-invalid' : ''}"
+                               type="text"
+                               th:value="${category.name}"
+                               name="catename"
+                               required maxlength="255">
+                        <div class="invalid-feedback"
+                             th:classappend="${errors != null and errors['catename'] != null ? 'd-block' : ''}"
+                             th:text="${errors != null ? errors['catename'] : ''}"></div>
+                    </div>
+
+                    <div class="admin-field">
+                        <label for="icon">Ảnh đại diện</label>
+                        <div class="admin-current-image">
+                            <img id="previewImg"
+                                 th:src="${category.externalIcon} ? ${category.icon} : @{/image(fname=${category.icon})}"
+                                 th:alt="${category.name}">
+                            <div>
+                                <p>Chọn ảnh mới nếu muốn thay đổi. Bỏ trống để giữ ảnh hiện tại.</p>
+                                <input id="icon"
+                                       th:classappend="${errors != null and errors['icon'] != null ? 'is-invalid' : ''}"
+                                       type="file"
+                                       name="icon"
+                                       accept="image/*"
+                                       onchange="previewEdit(this)">
+                                <div class="invalid-feedback"
+                                     th:classappend="${errors != null and errors['icon'] != null ? 'd-block' : ''}"
+                                     th:text="${errors != null ? errors['icon'] : ''}"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="admin-form-actions">
+                        <button class="admin-button admin-button-primary" type="submit">Lưu thay đổi</button>
+                        <button class="admin-button admin-button-secondary" type="reset">Khôi phục</button>
+                        <a class="admin-button admin-button-secondary" th:href="@{/admin/category/list}">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+</th:block>
+
+<th:block layout:fragment="scripts">
+    <script>
+        function previewEdit(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    document.getElementById('previewImg').src = event.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            window.ShopValidation.attach('editCategoryForm', function (form) {
+                var valid = true;
+                var name = form.catename.value.trim();
+                if (!name) {
+                    window.ShopValidation.setError(form.catename, 'Tên danh mục không được để trống.');
+                    valid = false;
+                } else if (name.length < 2 || name.length > 255) {
+                    window.ShopValidation.setError(form.catename, 'Tên danh mục phải từ 2 đến 255 ký tự.');
+                    valid = false;
+                }
+                if (form.icon.files && form.icon.files[0]) {
+                    var file = form.icon.files[0];
+                    if (!/\.(jpg|jpeg|png|gif|svg|webp)$/i.test(file.name)) {
+                        window.ShopValidation.setError(form.icon, 'Chỉ hỗ trợ ảnh JPG, PNG, SVG, GIF hoặc WEBP.');
+                        valid = false;
+                    } else if (file.size > 5 * 1024 * 1024) {
+                        window.ShopValidation.setError(form.icon, 'Kích thước ảnh tối đa là 5MB.');
+                        valid = false;
+                    }
+                }
+                return valid;
+            });
+        });
+    </script>
+</th:block>
+</body>
+</html>

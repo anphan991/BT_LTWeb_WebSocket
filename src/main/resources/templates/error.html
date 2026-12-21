@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main}">
+<head>
+    <title>Thông báo lỗi</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <main class="error-page">
+        <section class="error-card">
+            <h1>Đã xảy ra lỗi hoặc không tìm thấy trang</h1>
+            <p>Yêu cầu không hợp lệ hoặc bạn chưa có quyền truy cập nội dung này. Vui lòng thử lại.</p>
+            <a class="button button-primary" th:href="@{/}">Về trang chủ</a>
+        </section>
+    </main>
+</th:block>
+</body>
+</html>

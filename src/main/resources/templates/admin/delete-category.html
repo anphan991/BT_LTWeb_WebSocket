@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head>
+    <title>Xóa danh mục</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <main class="admin-form-container">
+        <section class="admin-form-card">
+            <div class="admin-form-header">
+                <h1>Xóa danh mục</h1>
+                <a class="admin-back" th:href="@{/admin/category/list}">Quay lại danh sách</a>
+            </div>
+            <div class="admin-form-body" th:if="${category != null}">
+                <p>Bạn có chắc muốn xóa danh mục <strong th:text="${category.name}">Danh mục</strong>?</p>
+                <p class="admin-field-hint">Thao tác này không thể hoàn tác.</p>
+                <form th:action="@{/admin/category/delete}" method="post">
+                    <input type="hidden" name="id" th:value="${category.cateid}">
+                    <input type="hidden" name="csrfToken" th:value="${session != null ? session.csrfToken : ''}">
+                    <div class="admin-form-actions">
+                        <button class="admin-button admin-button-danger" type="submit">Xác nhận xóa</button>
+                        <a class="admin-button admin-button-secondary" th:href="@{/admin/category/list}">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+</th:block>
+</body>
+</html>

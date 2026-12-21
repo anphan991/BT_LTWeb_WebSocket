@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <title layout:title-pattern="$CONTENT_TITLE - ShopSpringBoot Admin">ShopSpringBoot Admin</title>
+    <th:block th:replace="~{fragments/common-head :: commonAssets}"></th:block>
+    <link rel="stylesheet" th:href="@{/assets/css/admin.css(v='20261210-v1')}">
+    <th:block layout:fragment="headExtra"></th:block>
+</head>
+<body class="admin-page d-flex flex-column min-vh-100">
+
+    <header th:replace="~{fragments/header :: header}"></header>
+
+    <div class="app-main-wrap">
+        <div class="admin-shell">
+            <aside th:replace="~{fragments/sidebar :: adminSidebar}"></aside>
+            <div class="admin-workspace" layout:fragment="content"></div>
+        </div>
+    </div>
+
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+
+    <th:block th:replace="~{fragments/common-head :: validationJs}"></th:block>
+    <th:block layout:fragment="scripts"></th:block>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<article th:fragment="videoCard(v, showHiddenBadge, allowDelete)" class="video-card"
+         th:with="acc=${session != null ? session.account : null},
+                  canManage=${acc != null and (acc.roleid == 1 or acc.roleid == 2 or (v.user != null and v.user.id == acc.id))}">
+    <a class="video-thumb" th:href="@{/video/detail(id=${v.videoId})}">
+        <img th:if="${v.customPoster}"
+             th:src="${v.externalPoster} ? ${v.poster} : @{/image(fname=${v.poster})}"
+             th:alt="${v.title}">
+        <img th:if="${!v.customPoster and v.youtubeVideo}"
+             th:src="${v.youtubeThumbnailUrl}"
+             th:alt="${v.title}">
+        <video th:if="${!v.customPoster and !v.youtubeVideo and !v.sampleVideo}"
+               th:src="${v.externalVideo} ? ${v.videoPath + '#t=0.5'} : @{/video-file#t=0.5(fname=${v.videoPath})}"
+               preload="metadata" muted playsinline></video>
+        <img th:if="${!v.customPoster and !v.youtubeVideo and v.sampleVideo}"
+             th:src="@{/image(fname=${not #strings.isEmpty(v.poster) ? v.poster : 'default-video-poster.svg'})}"
+             th:alt="${v.title}">
+        <span class="video-badge-status" th:if="${showHiddenBadge and v.active == 0}">Đang ẩn</span>
+        <span class="video-badge-views" th:text="${v.views + ' lượt xem'}">0 lượt xem</span>
+    </a>
+    <div class="video-card-body">
+        <a class="video-title-link" th:href="@{/video/detail(id=${v.videoId})}" th:text="${v.title}">Tiêu đề video</a>
+        <div class="video-meta">
+            <span>Đăng bởi: <strong th:text="${v.user != null ? v.user.fullName : 'Thành viên'}">Thành viên</strong></span>
+            <span th:text="${v.formattedCreatedAt}">01/01/2026</span>
+        </div>
+        <p class="video-desc" th:if="${not #strings.isEmpty(v.description)}" th:text="${v.description}"></p>
+        <div class="video-card-actions">
+            <a class="video-btn-sm primary" th:href="@{/video/detail(id=${v.videoId})}">Phát video</a>
+            <th:block th:if="${canManage}">
+                <a class="video-btn-sm" th:href="@{/video/edit(id=${v.videoId})}">Sửa / Đổi video</a>
+                <form th:if="${allowDelete}" class="video-inline-form" th:action="@{/video/delete}" method="post"
+                      onsubmit="return confirm('Bạn có chắc muốn xóa video này không?');">
+                    <input type="hidden" name="csrfToken" th:value="${session.csrfToken}">
+                    <input type="hidden" name="id" th:value="${v.videoId}">
+                    <button class="video-btn-sm danger" type="submit">Xóa</button>
+                </form>
+            </th:block>
+        </div>
+    </div>
+</article>
+</body>
+</html>

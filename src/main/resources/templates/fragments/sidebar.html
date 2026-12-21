@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<aside th:fragment="adminSidebar" class="admin-sidebar"
+       th:with="path=${currentPath != null ? currentPath : '/'},
+                acc=${currentUser != null ? currentUser : (session != null ? session.account : null)}">
+    <a class="admin-brand" th:href="@{/dashboard}"><span>ShopSpringBoot Admin</span></a>
+
+    <div class="admin-profile d-flex align-items-center gap-3">
+        <span class="app-avatar" style="width: 38px; height: 38px; flex: 0 0 38px;">
+            <img th:if="${headerAvatarUrl != null}" th:src="${headerAvatarUrl}" alt="Avatar">
+            <span th:if="${headerAvatarUrl == null}"
+                  th:text="${acc != null and not #strings.isEmpty(acc.userName) ? #strings.substring(acc.userName, 0, 1) : 'U'}">U</span>
+        </span>
+        <div class="min-w-0">
+            <div class="admin-profile-name"
+                 th:text="${acc != null && not #strings.isEmpty(acc.fullName) ? acc.fullName : (studentName != null ? studentName : 'Admin')}">Phan Khánh An</div>
+            <div class="admin-profile-role"
+                 th:text="${acc != null ? acc.roleName : 'USER'}">ADMIN</div>
+        </div>
+    </div>
+
+    <th:block th:if="${acc != null && acc.roleid == 1}">
+        <div class="admin-nav-label">Tổng quan</div>
+        <a class="admin-link"
+           th:classappend="${path == '/dashboard' ? 'active' : ''}"
+           th:href="@{/dashboard}">
+            <i class="bi bi-speedometer2 me-2"></i>Dashboard thống kê
+        </a>
+    </th:block>
+
+    <div class="admin-nav-label admin-nav-spacer">Danh mục và Sản phẩm</div>
+    <a class="admin-link"
+       th:classappend="${path == '/admin/category/list' || path == '/admin/category/edit' || path == '/admin/category/delete' ? 'active' : ''}"
+       th:href="@{/admin/category/list}">
+        <i class="bi bi-grid-1x2 me-2"></i>Danh mục sản phẩm
+    </a>
+    <a class="admin-link"
+       th:classappend="${path == '/admin/category/add' ? 'active' : ''}"
+       th:href="@{/admin/category/add}">
+        <i class="bi bi-plus-square me-2"></i>Thêm danh mục
+    </a>
+    <a class="admin-link"
+       th:classappend="${#strings.startsWith(path, '/products') || path == '/admin/product/list' ? 'active' : ''}"
+       th:href="@{/products}">
+        <i class="bi bi-box-seam me-2"></i>Quản lý Sản phẩm
+    </a>
+    <a class="admin-link"
+       th:classappend="${path == '/products/add' || path == '/admin/product/add' ? 'active' : ''}"
+       th:href="@{/products/add}">
+        <i class="bi bi-plus-circle me-2"></i>Thêm Sản phẩm
+    </a>
+
+    <div class="admin-nav-label admin-nav-spacer">Tài khoản và Video</div>
+    <th:block th:if="${acc != null && acc.roleid == 1}">
+        <a class="admin-link"
+           th:classappend="${path == '/admin/user/list' || path == '/users' || path == '/admin/user/edit' || path == '/admin/user/delete' ? 'active' : ''}"
+           th:href="@{/admin/user/list}">
+            <i class="bi bi-people me-2"></i>Quản lý Tài khoản
+        </a>
+        <a class="admin-link"
+           th:classappend="${path == '/admin/user/add' ? 'active' : ''}"
+           th:href="@{/admin/user/add(returnTo='users')}">
+            <i class="bi bi-person-plus me-2"></i>Thêm tài khoản
+        </a>
+    </th:block>
+    <a class="admin-link" th:if="${acc == null || acc.roleid != 1}" th:href="@{/admin/category/list} + '#users-section'">
+        <i class="bi bi-people me-2"></i>Tài khoản
+    </a>
+
+    <a class="admin-link"
+       th:classappend="${path == '/admin/video/list' || path == '/video' ? 'active' : ''}"
+       th:href="@{/video}">
+        <i class="bi bi-collection-play me-2"></i>Quản lý Video
+    </a>
+    <a class="admin-link"
+       th:classappend="${path == '/admin/video/add' || path == '/video/add' ? 'active' : ''}"
+       th:href="@{/video/add}">
+        <i class="bi bi-camera-video me-2"></i>Thêm Video
+    </a>
+
+    <th:block th:if="${acc != null && acc.roleid == 1}">
+        <div class="admin-nav-label admin-nav-spacer">Hỗ trợ khách hàng</div>
+        <a class="admin-link"
+           th:classappend="${#strings.startsWith(path, '/admin/support') ? 'active' : ''}"
+           th:href="@{/admin/support}">
+            <i class="bi bi-headset me-2"></i>CSKH Trực tuyến
+        </a>
+    </th:block>
+
+    <div class="admin-nav-label admin-nav-spacer">Cá nhân và Nhanh</div>
+    <a class="admin-link" th:href="@{/profile}">
+        <i class="bi bi-person-badge me-2"></i>Hồ sơ cá nhân
+    </a>
+    <a class="admin-link" th:href="@{/home}">
+        <i class="bi bi-box me-2"></i>Trang thành viên
+    </a>
+    <a class="admin-link" th:href="@{/}">
+        <i class="bi bi-house-door me-2"></i>Trang chủ
+    </a>
+</aside>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main}">
+<head>
+    <title th:text="${formMode == 'edit' ? 'Cập nhật Video' : 'Thêm Video mới'}">Quản lý Video</title>
+    <th:block layout:fragment="headExtra">
+        <style>
+            .video-form-card {
+                max-width: 760px;
+                margin: 0 auto;
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+                padding: 32px;
+                box-shadow: 0 2px 10px rgba(15, 23, 42, .05);
+            }
+            .textarea-control {
+                width: 100%;
+                min-height: 110px;
+                padding: 10px 14px;
+                color: #0f172a;
+                background: #ffffff;
+                border: 1px solid #cbd5e1;
+                border-radius: 6px;
+                font: inherit;
+                resize: vertical;
+            }
+            .textarea-control:focus {
+                outline: none;
+                border-color: #1e40af;
+                box-shadow: 0 0 0 3px rgba(30, 64, 175, .15);
+            }
+            .video-btn-sm {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                height: 34px;
+                padding: 0 14px;
+                font-size: 13.5px;
+                font-weight: 600;
+                border-radius: 6px;
+                border: 1px solid #cbd5e1;
+                background: #ffffff;
+                color: #334155;
+                text-decoration: none;
+                cursor: pointer;
+                transition: all .15s ease;
+            }
+            .video-btn-sm:hover {
+                background: #f8fafc;
+                border-color: #94a3b8;
+            }
+        </style>
+    </th:block>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <main class="page-container member-main">
+        <section class="video-form-card" aria-labelledby="video-form-title">
+            <div class="section-heading" style="margin-bottom: 20px;">
+                <div>
+                    <h1 id="video-form-title" style="margin: 0; font-size: 24px;"
+                        th:text="${formMode == 'edit' ? 'Cập nhật Video' : 'Thêm Video mới'}">
+                        Thêm Video mới
+                    </h1>
+                    <p>Tải lên ảnh poster và tệp video bằng Spring Boot MultipartFile</p>
+                </div>
+                <a class="video-btn-sm" th:href="@{/video}">Quay lại danh sách</a>
+            </div>
+
+            <div class="alert alert-danger" th:if="${not #strings.isEmpty(alert)}" th:text="${alert}"></div>
+
+            <form id="videoForm"
+                  th:attr="data-mode=${formMode}"
+                  th:action="@{/video/{mode}(mode=${formMode == 'edit' ? 'edit' : 'add'}, csrfToken=${session != null ? session.csrfToken : ''})}"
+                  method="post"
+                  enctype="multipart/form-data"
+                  novalidate>
+                <input type="hidden" name="csrfToken" th:value="${session != null ? session.csrfToken : ''}">
+                <input type="hidden" name="id" th:if="${formMode == 'edit'}" th:value="${video.videoId}">
+
+                <div class="field-group">
+                    <label for="title">Tiêu đề video *</label>
+                    <input id="title"
+                           class="input-control"
+                           th:classappend="${errors != null and errors['title'] != null ? 'is-invalid' : ''}"
+                           type="text"
+                           name="title"
+                           th:value="${video != null ? video.title : ''}"
+                           placeholder="Ví dụ: Hướng dẫn phối đồ công sở"
+                           required maxlength="255">
+                    <div class="invalid-feedback"
+                         th:classappend="${errors != null and errors['title'] != null ? 'd-block' : ''}"
+                         th:text="${errors != null ? errors['title'] : ''}"></div>
+                </div>
+
+                <div class="field-group">
+                    <label for="description">Mô tả chi tiết</label>
+                    <textarea id="description"
+                              class="textarea-control"
+                              th:classappend="${errors != null and errors['description'] != null ? 'is-invalid' : ''}"
+                              name="description"
+                              maxlength="2000"
+                              placeholder="Nhập mô tả nội dung video..."
+                              th:text="${video != null ? video.description : ''}"></textarea>
+                    <div class="invalid-feedback"
+                         th:classappend="${errors != null and errors['description'] != null ? 'd-block' : ''}"
+                         th:text="${errors != null ? errors['description'] : ''}"></div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="field-group">
+                        <label for="poster">Ảnh poster (JPG, PNG, SVG, WEBP)</label>
+                        <input id="poster"
+                               class="input-control"
+                               th:classappend="${errors != null and errors['poster'] != null ? 'is-invalid' : ''}"
+                               type="file"
+                               name="poster"
+                               accept="image/*"
+                               onchange="previewPosterFile(this)">
+                        <div class="invalid-feedback"
+                             th:classappend="${errors != null and errors['poster'] != null ? 'd-block' : ''}"
+                             th:text="${errors != null ? errors['poster'] : ''}"></div>
+
+                        <div style="margin-top: 8px;" th:if="${formMode == 'edit' and video.youtubeVideo and !video.customPoster}">
+                            <img id="posterPreview" th:src="${video.youtubeThumbnailUrl}" alt="Xem trước poster"
+                                 style="width: 160px; height: 90px; object-fit: cover; border: 1px solid #cbd5e1; border-radius: 6px; display: block;">
+                        </div>
+                        <div style="margin-top: 8px;" th:if="${formMode == 'edit' and !(video.youtubeVideo and !video.customPoster) and not #strings.isEmpty(video.poster)}">
+                            <img id="posterPreview"
+                                 th:src="${video.externalPoster} ? ${video.poster} : @{/image(fname=${video.poster})}"
+                                 alt="Xem trước poster"
+                                 style="width: 160px; height: 90px; object-fit: cover; border: 1px solid #cbd5e1; border-radius: 6px; display: block;">
+                        </div>
+                        <div style="margin-top: 8px;" th:if="${formMode != 'edit' or (!(video.youtubeVideo and !video.customPoster) and #strings.isEmpty(video.poster))}">
+                            <img id="posterPreview" alt="Xem trước poster"
+                                 style="width: 160px; height: 90px; object-fit: cover; border: 1px solid #cbd5e1; border-radius: 6px; display: none;">
+                        </div>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="videoFile">Tệp Video (MP4, WEBM, OGG, MOV - tối đa 100MB)</label>
+                        <input id="videoFile"
+                               class="input-control"
+                               th:classappend="${errors != null and errors['videoFile'] != null ? 'is-invalid' : ''}"
+                               type="file"
+                               name="videoFile"
+                               accept="video/mp4,video/webm,video/ogg,video/quicktime,video/*"
+                               onchange="previewVideoFile(this)">
+                        <div class="invalid-feedback"
+                             th:classappend="${errors != null and errors['videoFile'] != null ? 'd-block' : ''}"
+                             th:text="${errors != null ? errors['videoFile'] : ''}"></div>
+
+                        <p class="demo-note" style="margin-top: 6px;"
+                           th:if="${formMode == 'edit' and not #strings.isEmpty(video.videoPath)}">
+                            Video hiện tại: <strong th:text="${video.videoPath}"></strong> (chọn tệp mới hoặc dán URL mới ở dưới để thay thế)
+                        </p>
+
+                        <div id="videoPreviewWrap"
+                             th:style="${'margin-top: 8px; display: ' + ((formMode == 'edit' and !video.sampleVideo and !video.youtubeVideo) ? 'block' : 'none') + ';'}">
+                            <video th:if="${formMode == 'edit' and !video.sampleVideo and !video.youtubeVideo}"
+                                   id="videoPreview" controls preload="metadata"
+                                   th:src="${video.externalVideo} ? ${video.videoPath} : @{/video-file(fname=${video.videoPath})}"
+                                   style="width: 100%; max-width: 280px; aspect-ratio: 16 / 9; background: #0f172a; border-radius: 6px; display: block;"></video>
+                            <video th:if="${formMode != 'edit' or video.sampleVideo or video.youtubeVideo}"
+                                   id="videoPreview" controls preload="metadata"
+                                   style="width: 100%; max-width: 280px; aspect-ratio: 16 / 9; background: #0f172a; border-radius: 6px; display: block;"></video>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label for="videoUrl">Hoặc URL Video / YouTube (tùy chọn nếu không tải tệp từ máy)</label>
+                    <input id="videoUrl"
+                           class="input-control"
+                           th:classappend="${errors != null and errors['videoUrl'] != null ? 'is-invalid' : ''}"
+                           type="text"
+                           name="videoUrl"
+                           th:value="${(video != null and video.externalVideo) ? video.videoPath : ''}"
+                           placeholder="https://www.youtube.com/watch?v=... hoặc https://.../video.mp4"
+                           maxlength="500"
+                           oninput="previewYoutubeUrl(this)">
+                    <div class="invalid-feedback"
+                         th:classappend="${errors != null and errors['videoUrl'] != null ? 'd-block' : ''}"
+                         th:text="${errors != null ? errors['videoUrl'] : ''}"></div>
+                </div>
+
+                <div class="field-group">
+                    <label for="active">Trạng thái hiển thị</label>
+                    <select id="active" class="input-control" name="active">
+                        <option value="1" th:selected="${video == null or video.active != 0}">Hiển thị công khai</option>
+                        <option value="0" th:selected="${video != null and video.active == 0}">Ẩn video</option>
+                    </select>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button class="button button-primary" type="submit"
+                            th:text="${formMode == 'edit' ? 'Lưu thay đổi' : 'Đăng video'}">
+                        Đăng video
+                    </button>
+                    <a class="button button-quiet" th:href="@{/video}">Hủy</a>
+                </div>
+            </form>
+        </section>
+    </main>
+</th:block>
+
+<th:block layout:fragment="scripts">
+    <script>
+        let currentVideoBlobUrl = null;
+        function previewPosterFile(input) {
+            const img = document.getElementById('posterPreview');
+            if (!img) return;
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        function previewVideoFile(input) {
+            const wrap = document.getElementById('videoPreviewWrap');
+            const video = document.getElementById('videoPreview');
+            if (!wrap || !video) return;
+            if (currentVideoBlobUrl) {
+                URL.revokeObjectURL(currentVideoBlobUrl);
+                currentVideoBlobUrl = null;
+            }
+            if (input.files && input.files[0]) {
+                currentVideoBlobUrl = URL.createObjectURL(input.files[0]);
+                video.src = currentVideoBlobUrl;
+                wrap.style.display = 'block';
+                const urlInput = document.getElementById('videoUrl');
+                if (urlInput) {
+                    urlInput.value = '';
+                }
+            }
+        }
+        function previewYoutubeUrl(input) {
+            const posterInput = document.getElementById('poster');
+            const img = document.getElementById('posterPreview');
+            if (!img || (posterInput && posterInput.files && posterInput.files.length > 0)) {
+                return;
+            }
+            const raw = (input.value || '').trim();
+            const match = raw.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+            if (match && match[1]) {
+                img.src = 'https://img.youtube.com/vi/' + match[1] + '/hqdefault.jpg';
+                img.style.display = 'block';
+            }
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            window.ShopValidation.attach('videoForm', function (form) {
+                var valid = true;
+                var mode = form.getAttribute('data-mode');
+                var title = form.title.value.trim();
+                var desc = form.description.value;
+                var url = form.videoUrl.value.trim();
+                var hasPoster = form.poster.files && form.poster.files.length > 0;
+                var hasVideo = form.videoFile.files && form.videoFile.files.length > 0;
+
+                if (!title) {
+                    window.ShopValidation.setError(form.title, 'Tiêu đề video không được để trống.');
+                    valid = false;
+                } else if (title.length < 2 || title.length > 255) {
+                    window.ShopValidation.setError(form.title, 'Tiêu đề video phải từ 2 đến 255 ký tự.');
+                    valid = false;
+                }
+                if (desc.length > 2000) {
+                    window.ShopValidation.setError(form.description, 'Mô tả không được vượt quá 2000 ký tự.');
+                    valid = false;
+                }
+                if (hasPoster) {
+                    var posterFile = form.poster.files[0];
+                    if (!/\.(jpg|jpeg|png|gif|svg|webp)$/i.test(posterFile.name)) {
+                        window.ShopValidation.setError(form.poster, 'Ảnh poster phải có định dạng JPG, PNG, SVG, GIF hoặc WEBP.');
+                        valid = false;
+                    } else if (posterFile.size > 5 * 1024 * 1024) {
+                        window.ShopValidation.setError(form.poster, 'Ảnh poster tối đa 5MB.');
+                        valid = false;
+                    }
+                }
+                if (hasVideo) {
+                    var videoFile = form.videoFile.files[0];
+                    if (!/\.(mp4|webm|ogg|mov|mkv)$/i.test(videoFile.name)) {
+                        window.ShopValidation.setError(form.videoFile, 'Video chỉ hỗ trợ MP4, WEBM, OGG, MOV hoặc MKV.');
+                        valid = false;
+                    } else if (videoFile.size > 100 * 1024 * 1024) {
+                        window.ShopValidation.setError(form.videoFile, 'Tệp video tối đa 100MB.');
+                        valid = false;
+                    }
+                }
+                if (url) {
+                    var normalized = /^(www\.|m\.|youtube\.com\/|youtu\.be\/)/i.test(url) ? ('https://' + url) : url;
+                    if (!/^https?:\/\/.+/i.test(normalized) || normalized.length > 500) {
+                        window.ShopValidation.setError(form.videoUrl, 'Đường dẫn video URL phải bắt đầu bằng http:// hoặc https://.');
+                        valid = false;
+                    }
+                }
+                if (mode !== 'edit' && !hasVideo && !url) {
+                    window.ShopValidation.setError(form.videoFile, 'Vui lòng chọn tệp video tải lên hoặc nhập URL Video / YouTube.');
+                    valid = false;
+                }
+                return valid;
+            });
+        });
+    </script>
+</th:block>
+</body>
+</html>

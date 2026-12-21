@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main}">
+<head>
+    <title>Quản lý Sản phẩm</title>
+</head>
+<body>
+<th:block layout:fragment="content"
+          th:with="acc=${currentUser != null ? currentUser : (session != null ? session.account : null)},
+                   isAdminOrManager=${acc != null and (acc.roleid == 1 or acc.roleid == 2)}">
+    <main class="page-container member-main">
+        <div class="alert alert-success" th:if="${param.saved != null}">Đã thêm sản phẩm mới thành công.</div>
+        <div class="alert alert-success" th:if="${param.updated != null}">Đã cập nhật sản phẩm thành công.</div>
+        <div class="alert alert-success" th:if="${param.deleted != null}">Đã xóa sản phẩm khỏi hệ thống.</div>
+        <div class="alert alert-danger" th:if="${param.productError != null and param.productError[0] == 'missing'}">Không tìm thấy sản phẩm yêu cầu.</div>
+        <div class="alert alert-danger" th:if="${param.productError != null and param.productError[0] == 'forbidden'}">Bạn chỉ có thể sửa hoặc xóa sản phẩm do mình tạo.</div>
+
+        <section class="member-intro" aria-labelledby="products-title">
+            <div>
+                <h1 id="products-title" style="margin:0 0 6px;">Danh sách sản phẩm</h1>
+                <p style="margin:0;color:#64748b;">
+                    Tổng hệ thống: <strong th:text="${totalProducts}">0</strong> sản phẩm,
+                    của bạn: <strong th:text="${myProductCount}">0</strong> sản phẩm
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="button button-secondary"
+                   th:classappend="${scope == 'all' ? 'fw-bold border-primary' : ''}"
+                   th:href="@{/products(scope='all')}">Tất cả</a>
+                <a class="button button-secondary"
+                   th:classappend="${scope == 'mine' ? 'fw-bold border-primary' : ''}"
+                   th:href="@{/products(scope='mine')}">Của tôi (<span th:text="${myProductCount}">0</span>)</a>
+                <a class="button button-primary" th:href="@{/products/add}">
+                    <i class="bi bi-plus-lg"></i> Thêm sản phẩm
+                </a>
+            </div>
+        </section>
+
+        <section aria-labelledby="product-filter-title">
+            <div class="section-heading member-catalog-heading">
+                <div>
+                    <h2 id="product-filter-title">Tìm kiếm và lọc sản phẩm</h2>
+                    <p><span th:text="${filteredProducts}">0</span> kết quả phù hợp</p>
+                </div>
+                <form class="search-form" th:action="@{/products}" method="get" style="flex-wrap: wrap;">
+                    <input type="hidden" name="scope" th:value="${scope}" th:if="${scope != null and scope != 'user'}">
+                    <input type="hidden" name="uid" th:value="${selectedUserId}" th:if="${selectedUserId != null}">
+                    <input type="search" name="keyword" th:value="${keyword}" placeholder="Tìm tên hoặc mô tả sản phẩm">
+                    <select name="categoryId" class="input-control" style="max-width: 220px;">
+                        <option value="" th:selected="${selectedCategoryId == null}">Tất cả danh mục</option>
+                        <option th:each="c : ${categories}"
+                                th:value="${c.cateid}"
+                                th:text="${c.catename}"
+                                th:selected="${selectedCategoryId != null and selectedCategoryId == c.cateid}">Danh mục</option>
+                    </select>
+                    <button class="button button-primary" type="submit">Tìm kiếm</button>
+                    <a class="button button-secondary"
+                       th:if="${not #strings.isEmpty(keyword) or selectedCategoryId != null or selectedUserId != null}"
+                       th:href="@{/products}">Đặt lại</a>
+                </form>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(productList)}">
+                Chưa có sản phẩm nào phù hợp với điều kiện tìm kiếm.
+            </div>
+
+            <div class="catalog-grid" th:if="${not #lists.isEmpty(productList)}">
+                <article class="catalog-card" th:each="p : ${productList}" style="display:flex;flex-direction:column;">
+                    <a th:href="@{/products/{id}(id=${p.id})}"
+                       class="catalog-image"
+                       th:classappend="${p.images == null or #strings.endsWith(p.images, '.svg')} ? ' is-svg-icon' : ''">
+                        <img th:src="${p.externalImage} ? ${p.images} : @{/image(fname=${not #strings.isEmpty(p.images) ? p.images : 'default-product.svg'})}"
+                             th:alt="${p.name}">
+                    </a>
+                    <div class="catalog-card-body" style="flex:1;display:flex;flex-direction:column;gap:6px;">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <span class="badge bg-primary-subtle text-primary"
+                                  th:text="${not #strings.isEmpty(p.categoryName) ? p.categoryName : 'Chưa phân loại'}">Danh mục</span>
+                            <span class="small text-muted" th:text="${'Kho: ' + p.quantity}">Kho: 0</span>
+                        </div>
+                        <h3 style="margin:4px 0;">
+                            <a th:href="@{/products/{id}(id=${p.id})}" th:text="${p.name}"
+                               style="color:#0f172a;text-decoration:none;">Tên sản phẩm</a>
+                        </h3>
+                        <div class="fw-bold text-primary"
+                             th:text="${#numbers.formatDecimal(p.price, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</div>
+                        <p class="small text-muted mb-1"
+                           th:text="${not #strings.isEmpty(p.description) ? #strings.abbreviate(p.description, 90) : 'Chưa có mô tả.'}">Mô tả</p>
+                        <div class="small text-secondary mt-auto">
+                            Người tạo:
+                            <a th:href="@{/products(uid=${p.userId})}"
+                               th:text="${not #strings.isEmpty(p.userFullName) ? p.userFullName : p.username}"
+                               style="font-weight:600;text-decoration:none;">user</a>
+                        </div>
+                        <div class="d-flex gap-2 pt-2 border-top mt-2">
+                            <a class="button button-secondary btn-sm" th:href="@{/products/{id}(id=${p.id})}">Xem</a>
+                            <a class="button button-primary btn-sm"
+                               th:if="${isAdminOrManager or (acc != null and p.userId == acc.id)}"
+                               th:href="@{/products/edit/{id}(id=${p.id})}">Sửa</a>
+                            <a class="btn btn-outline-danger btn-sm"
+                               th:if="${isAdminOrManager or (acc != null and p.userId == acc.id)}"
+                               th:href="@{/products/delete/{id}(id=${p.id})}">Xóa</a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <nav class="admin-pagination" aria-label="Phân trang sản phẩm"
+                 th:if="${filteredProducts != null and filteredProducts > 0}"
+                 style="margin-top:24px;">
+                <span class="admin-pagination-info">
+                    Trang <span th:text="${currentPage}">1</span> / <span th:text="${totalPages}">1</span> (<span th:text="${filteredProducts}">0</span> sản phẩm)
+                </span>
+                <div class="admin-pagination-links" th:if="${totalPages > 1}">
+                    <a class="admin-page-link"
+                       th:if="${currentPage > 1}"
+                       th:href="@{/products(page=${currentPage - 1}, keyword=${keyword}, categoryId=${selectedCategoryId}, scope=${scope != 'user' ? scope : null}, uid=${selectedUserId})}">Trước</a>
+                    <a class="admin-page-link"
+                       th:each="pg : ${#numbers.sequence(1, totalPages)}"
+                       th:classappend="${pg == currentPage ? 'active' : ''}"
+                       th:href="@{/products(page=${pg}, keyword=${keyword}, categoryId=${selectedCategoryId}, scope=${scope != 'user' ? scope : null}, uid=${selectedUserId})}"
+                       th:text="${pg}">1</a>
+                    <a class="admin-page-link"
+                       th:if="${currentPage < totalPages}"
+                       th:href="@{/products(page=${currentPage + 1}, keyword=${keyword}, categoryId=${selectedCategoryId}, scope=${scope != 'user' ? scope : null}, uid=${selectedUserId})}">Sau</a>
+                </div>
+            </nav>
+        </section>
+    </main>
+</th:block>
+</body>
+</html>

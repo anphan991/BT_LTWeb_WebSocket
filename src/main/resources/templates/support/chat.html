@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main}">
+<head>
+    <title>Hỗ trợ khách hàng trực tuyến</title>
+</head>
+<body>
+<th:block layout:fragment="content"
+          th:with="acc=${currentUser != null ? currentUser : (session != null ? session.account : null)},
+                   isStaff=${acc != null and (acc.roleid == 1 or acc.roleid == 4)}">
+    <main id="supportPortalRoot"
+          class="page-container support-portal-main"
+          th:attr="data-authenticated=${acc != null},
+                   data-user-id=${currentUserId != null ? currentUserId : ''},
+                   data-ws-token=${pageSupportToken != null ? pageSupportToken : ''},
+                   data-initial-room=${initialRoomCode},
+                   data-product-id=${selectedProduct != null ? selectedProduct.id : ''},
+                   data-product-name=${selectedProduct != null ? selectedProduct.name : ''},
+                   data-guest-token=${guestToken != null ? guestToken : ''}">
+        <section class="support-hero-strip">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="support-presence-pill">
+                        <span class="support-status-dot"
+                              id="portalPresenceDot"
+                              th:classappend="${supportPresence != null and supportPresence.onlineAgentsCount > 0 ? 'online' : ''}"></span>
+                        <span id="portalPresenceText"
+                              th:text="${supportPresence != null ? supportPresence.statusLabel : 'Đang tiếp nhận tin nhắn hỗ trợ 24/7'}">
+                            Đang tiếp nhận tin nhắn hỗ trợ 24/7
+                        </span>
+                    </span>
+                    <span class="support-presence-pill">
+                        <span class="support-status-dot connecting" id="portalWsDot"></span>
+                        <span id="portalWsLabel">Đang kết nối...</span>
+                    </span>
+                </div>
+                <h1>Trung tâm Hỗ trợ Khách hàng Trực tuyến</h1>
+                <p>Trao đổi trực tiếp với đội ngũ hỗ trợ về sản phẩm, đơn hàng và tài khoản ShopSpringBoot.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <button id="btnNewSupportRoom" type="button" class="button button-primary">
+                    <i class="bi bi-plus-circle"></i> Yêu cầu hỗ trợ mới
+                </button>
+                <a class="button button-secondary" th:if="${isStaff}"
+                   th:href="${acc.roleid == 1} ? @{/admin/support} : @{/support/desk}">
+                    <i class="bi bi-headset"></i> Mở Quầy CSKH
+                </a>
+                <a class="button button-secondary" th:href="${acc != null and acc.roleid != 4} ? @{/products} : @{/}">
+                    <i class="bi bi-box-seam"></i> <span th:text="${acc != null and acc.roleid != 4 ? 'Xem sản phẩm' : 'Trang chủ'}">Xem sản phẩm</span>
+                </a>
+            </div>
+        </section>
+
+        <div id="portalRuntimeAlert" class="alert alert-danger d-none py-2 px-3 small mb-3" role="alert"></div>
+
+        <section class="support-shell">
+            <!-- Left: Conversation list -->
+            <aside class="support-card support-sidebar-panel">
+                <div class="support-panel-head">
+                    <h2><i class="bi bi-chat-left-text text-primary me-1"></i> Hội thoại của bạn</h2>
+                    <span id="customerRoomCount" class="badge rounded-pill text-bg-light border text-secondary">0</span>
+                </div>
+                <div class="px-3 py-2 border-bottom bg-light small text-muted" th:if="${acc != null}">
+                    Đang đăng nhập: <strong class="text-dark" th:text="${not #strings.isEmpty(acc.fullName) ? acc.fullName : acc.userName}">Thành viên</strong>
+                </div>
+                <div class="px-3 py-2 border-bottom bg-light small text-muted" th:if="${acc == null}">
+                    Chế độ <strong>Khách vãng lai</strong> — hội thoại được lưu trên trình duyệt này.
+                    <a th:href="@{/login}" class="text-primary fw-semibold text-decoration-none">Đăng nhập</a>
+                </div>
+                <div id="customerRoomList" class="support-room-list">
+                    <div class="text-center text-muted small py-4">Đang tải danh sách hội thoại...</div>
+                </div>
+            </aside>
+
+            <!-- Right: Active chat OR New Ticket Form -->
+            <section class="support-card support-chat-panel">
+                <!-- New Ticket View -->
+                <div id="portalNewTicketView" class="support-new-ticket-box">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-3 border-bottom">
+                        <div>
+                            <h2 class="h5 fw-bold mb-1 text-dark">Gửi yêu cầu hỗ trợ mới</h2>
+                            <p class="small text-muted mb-0">Chọn chủ đề và mô tả câu hỏi để kết nối ngay với nhân viên CSKH.</p>
+                        </div>
+                        <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+                            Phản hồi realtime
+                        </span>
+                    </div>
+
+                    <div id="portalSelectedProductBanner"
+                         class="alert alert-primary d-flex align-items-center justify-content-between gap-2 py-2 px-3 mb-3"
+                         th:classappend="${selectedProduct == null ? 'd-none' : ''}">
+                        <div class="small">
+                            <i class="bi bi-box-seam me-1"></i>
+                            Đang hỏi về sản phẩm:
+                            <strong id="portalSelectedProductLabel"
+                                    th:text="${selectedProduct != null ? selectedProduct.name : ''}">Sản phẩm</strong>
+                        </div>
+                        <button id="btnClearAttachedProduct" type="button" class="btn-close btn-sm" aria-label="Bỏ chọn sản phẩm"></button>
+                    </div>
+
+                    <div id="portalCreateAlert" class="alert alert-danger d-none py-2 px-3 small"></div>
+
+                    <form id="portalCreateForm" class="d-flex flex-column gap-3">
+                        <div class="row g-3" th:if="${acc == null}">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold" for="portalGuestName">Họ và tên <span class="text-danger">*</span></label>
+                                <input id="portalGuestName" type="text" class="input-control" placeholder="Nhập tên của bạn" maxlength="120" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold" for="portalGuestEmail">Email liên hệ (tùy chọn)</label>
+                                <input id="portalGuestEmail" type="email" class="input-control" placeholder="example@gmail.com" maxlength="150">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="form-label small fw-bold d-block mb-2">Chủ đề hỗ trợ</label>
+                            <div class="support-topic-pills" id="portalTopicPills">
+                                <button type="button"
+                                        class="support-topic-pill"
+                                        th:each="t, stat : ${topics}"
+                                        th:classappend="${stat.index == 0 ? 'active' : ''}"
+                                        th:attr="data-topic=${t}"
+                                        th:text="${t}">Chủ đề</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="form-label small fw-bold" for="portalSubject">Tiêu đề ngắn (tùy chọn)</label>
+                            <input id="portalSubject" type="text" class="input-control"
+                                   th:value="${selectedProduct != null ? ('Tư vấn sản phẩm: ' + selectedProduct.name) : ''}"
+                                   placeholder="Ví dụ: Hỏi về size áo khoác hoặc tình trạng đơn hàng" maxlength="200">
+                        </div>
+
+                        <div>
+                            <label class="form-label small fw-bold" for="portalInitialMessage">Nội dung tin nhắn <span class="text-danger">*</span></label>
+                            <textarea id="portalInitialMessage" rows="4" class="form-control"
+                                      placeholder="Mô tả chi tiết điều bạn cần nhân viên CSKH hỗ trợ..." maxlength="2000" required></textarea>
+                        </div>
+
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-1">
+                            <span class="small text-muted">
+                                <i class="bi bi-shield-check text-success me-1"></i>
+                                Lịch sử tin nhắn được lưu trữ an toàn để bạn xem lại bất cứ lúc nào.
+                            </span>
+                            <button type="submit" class="button button-primary">
+                                <i class="bi bi-send-fill"></i> Bắt đầu trò chuyện
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Active Thread View -->
+                <div id="portalThreadView" class="d-none flex-column flex-grow-1 support-thread-view">
+                    <div class="support-panel-head flex-wrap">
+                        <div class="min-w-0">
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span id="portalActiveRoomCode" class="support-room-code">#SUP</span>
+                                <span id="portalActiveStatusBadge" class="support-badge-status OPEN">Đang chờ</span>
+                                <span id="portalActiveTopic" class="badge bg-light text-secondary border">Hỗ trợ</span>
+                            </div>
+                            <h2 id="portalActiveSubject" class="mt-1 text-truncate">Tiêu đề cuộc hội thoại</h2>
+                            <div id="portalActiveAgentMeta" class="small text-muted">Đang kết nối nhân viên hỗ trợ...</div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <a id="portalActiveProductLink" href="#" target="_blank" class="support-product-chip d-none">
+                                <i class="bi bi-box-seam"></i>
+                                <span id="portalActiveProductName">Sản phẩm</span>
+                            </a>
+                            <button id="btnCustomerResolve" type="button" class="btn btn-outline-success btn-sm fw-semibold rounded-3">
+                                <i class="bi bi-check2-circle"></i> Đánh dấu đã xong
+                            </button>
+                            <button id="btnCustomerReopen" type="button" class="btn btn-outline-primary btn-sm fw-semibold rounded-3 d-none">
+                                <i class="bi bi-arrow-counterclockwise"></i> Mở lại
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="portalMessagesBox" class="support-messages-wrap"></div>
+                    <div id="portalTypingBar" class="support-typing-bar"></div>
+
+                    <div class="support-composer">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary btn-sm dropdown-toggle rounded-3" type="button"
+                                        id="btnAttachProductDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-box-seam me-1"></i> Gửi kèm sản phẩm
+                                </button>
+                                <ul id="customerProductMenu" class="dropdown-menu shadow-sm" style="max-height:260px;overflow-y:auto;min-width:290px;">
+                                    <li th:each="p : ${quickProducts}">
+                                        <button type="button" class="dropdown-item small customer-product-pick"
+                                                th:attr="data-id=${p.id}, data-name=${p.name}, data-price=${p.price}">
+                                            <strong th:text="${p.name}">Sản phẩm</strong>
+                                            <span class="text-primary ms-1" th:text="${#numbers.formatDecimal(p.price, 0, 'COMMA', 0, 'POINT') + ' đ'}">0 đ</span>
+                                        </button>
+                                    </li>
+                                    <li th:if="${#lists.isEmpty(quickProducts)}" class="dropdown-item small text-muted">Chưa có sản phẩm</li>
+                                </ul>
+                            </div>
+                            <span class="small text-muted">Nhấn <code>Enter</code> để gửi, <code>Shift + Enter</code> xuống dòng</span>
+                        </div>
+
+                        <div class="support-composer-row">
+                            <textarea id="portalMessageInput" class="support-composer-input" rows="1"
+                                      placeholder="Nhập tin nhắn gửi nhân viên CSKH..." maxlength="2000"></textarea>
+                            <button id="portalSendBtn" type="button" class="button button-primary">
+                                <i class="bi bi-send-fill"></i> Gửi
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </section>
+    </main>
+</th:block>
+
+<th:block layout:fragment="scripts">
+    <script th:src="@{/js/support-customer.js(v='20261221-v3')}"></script>
+</th:block>
+</body>
+</html>

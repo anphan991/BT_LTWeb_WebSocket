@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main}">
+<head>
+    <title>Xác nhận xóa sản phẩm</title>
+</head>
+<body>
+<th:block layout:fragment="content">
+    <main class="page-container" style="max-width: 560px; margin: 36px auto;">
+        <section class="panel p-4 rounded-4 shadow-sm bg-white">
+            <h1 class="h4 text-danger mb-3">Xác nhận xóa sản phẩm</h1>
+            <p>Bạn có chắc chắn muốn xóa sản phẩm <strong th:text="${product.name}">Tên sản phẩm</strong>?</p>
+            <form th:action="@{/products/delete/{id}(id=${product.id})}" method="post" class="d-flex gap-2 mt-4">
+                <button class="btn btn-danger" type="submit">Xóa sản phẩm</button>
+                <a class="button button-secondary" th:href="@{/products}">Hủy</a>
+            </form>
+        </section>
+    </main>
+</th:block>
+</body>
+</html>

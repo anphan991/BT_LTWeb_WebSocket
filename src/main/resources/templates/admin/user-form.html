@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin}">
+<head>
+    <title th:text="${formMode == 'edit' ? 'Chỉnh sửa tài khoản' : 'Thêm tài khoản'}">Quản lý Tài khoản</title>
+</head>
+<body>
+<th:block layout:fragment="content"
+          th:with="isEdit=${formMode == 'edit'},
+                   formFullname=${draftFullname != null ? draftFullname : (user != null ? user.fullName : '')},
+                   acc=${currentUser != null ? currentUser : (session != null ? session.account : null)},
+                   isSelf=${isEdit and acc != null and user != null and user.id == acc.id},
+                   backListUrl=${returnTo == 'users' ? '/admin/user/list' : '/admin/category/list#users-section'}">
+    <main class="admin-form-container">
+        <section class="admin-form-card">
+            <div class="admin-form-header">
+                <h1 th:text="${isEdit ? 'Chỉnh sửa tài khoản' : 'Thêm tài khoản'}">Thêm tài khoản</h1>
+                <a class="admin-back" th:href="@{${backListUrl}}">Quay lại danh sách</a>
+            </div>
+            <div class="admin-form-body">
+                <div class="admin-alert" th:if="${not #strings.isEmpty(alert)}" th:text="${alert}"></div>
+
+                <form id="userForm"
+                      th:attr="data-mode=${isEdit ? 'edit' : 'add'}"
+                      th:action="${isEdit} ? @{/admin/user/edit} : @{/admin/user/add}"
+                      method="post"
+                      enctype="multipart/form-data"
+                      novalidate>
+                    <input type="hidden" name="csrfToken" th:value="${session != null ? session.csrfToken : ''}">
+                    <input type="hidden" name="returnTo" th:if="${not #strings.isEmpty(returnTo)}" th:value="${returnTo}">
+                    <input type="hidden" name="id" th:if="${isEdit}" th:value="${user.id}">
+
+                    <div class="form-grid-admin">
+                        <div class="admin-field">
+                            <label for="username">Tên đăng nhập</label>
+                            <input id="username"
+                                   th:classappend="${errors != null and errors['username'] != null ? 'is-invalid' : ''}"
+                                   type="text"
+                                   name="username"
+                                   th:value="${user != null ? user.userName : ''}"
+                                   required maxlength="50"
+                                   th:readonly="${isEdit}">
+                            <div class="invalid-feedback"
+                                 th:classappend="${errors != null and errors['username'] != null ? 'd-block' : ''}"
+                                 th:text="${errors != null ? errors['username'] : ''}"></div>
+                        </div>
+
+                        <div class="admin-field">
+                            <label for="fullname">Họ và tên</label>
+                            <input id="fullname"
+                                   th:classappend="${errors != null and errors['fullname'] != null ? 'is-invalid' : ''}"
+                                   type="text"
+                                   name="fullname"
+                                   th:value="${formFullname}"
+                                   required maxlength="100">
+                            <div class="invalid-feedback"
+                                 th:classappend="${errors != null and errors['fullname'] != null ? 'd-block' : ''}"
+                                 th:text="${errors != null ? errors['fullname'] : ''}"></div>
+                        </div>
+
+                        <div class="admin-field">
+                            <label for="email">Email</label>
+                            <input id="email"
+                                   th:classappend="${errors != null and errors['email'] != null ? 'is-invalid' : ''}"
+                                   type="email"
+                                   name="email"
+                                   th:value="${user != null ? user.email : ''}"
+                                   maxlength="100">
+                            <div class="invalid-feedback"
+                                 th:classappend="${errors != null and errors['email'] != null ? 'd-block' : ''}"
+                                 th:text="${errors != null ? errors['email'] : ''}"></div>
+                        </div>
+
+                        <div class="admin-field">
+                            <label for="phone">Số điện thoại</label>
+                            <input id="phone"
+                                   th:classappend="${errors != null and errors['phone'] != null ? 'is-invalid' : ''}"
+                                   type="text"
+                                   name="phone"
+                                   th:value="${user != null ? user.phone : ''}"
+                                   maxlength="20">
+                            <div class="invalid-feedback"
+                                 th:classappend="${errors != null and errors['phone'] != null ? 'd-block' : ''}"
+                                 th:text="${errors != null ? errors['phone'] : ''}"></div>
+                        </div>
+
+                        <div class="admin-field">
+                            <label for="password" th:text="${isEdit ? 'Mật khẩu mới' : 'Mật khẩu'}">Mật khẩu</label>
+                            <input id="password"
+                                   th:classappend="${errors != null and errors['password'] != null ? 'is-invalid' : ''}"
+                                   type="password"
+                                   name="password"
+                                   th:required="${!isEdit}"
+                                   maxlength="100"
+                                   autocomplete="new-password">
+                            <p class="admin-field-hint"
+                               th:text="${isEdit ? 'Để trống nếu không muốn đổi mật khẩu.' : 'Mật khẩu tối thiểu 6 ký tự và được mã hóa trước khi lưu.'}"></p>
+                            <div class="invalid-feedback"
+                                 th:classappend="${errors != null and errors['password'] != null ? 'd-block' : ''}"
+                                 th:text="${errors != null ? errors['password'] : ''}"></div>
+                        </div>
+
+                        <div class="admin-field">
+                            <label for="roleid">Vai trò</label>
+                            <select id="roleid" name="roleid">
+                                <option value="1" th:selected="${user != null and user.roleid == 1}">Admin</option>
+                                <option value="2" th:selected="${user != null and user.roleid == 2}">Manager</option>
+                                <option value="4" th:selected="${user != null and user.roleid == 4}">CSKH</option>
+                                <option value="5" th:selected="${user == null or user.roleid == 5 or user.roleid == 0}">Member</option>
+                            </select>
+                        </div>
+
+                        <div class="admin-field">
+                            <label for="status">Trạng thái tài khoản</label>
+                            <select id="status" name="status" th:disabled="${isSelf}">
+                                <option value="1" th:selected="${user == null or user.status != 0}">Đã kích hoạt</option>
+                                <option value="0" th:selected="${user != null and user.status == 0}">Chờ kích hoạt</option>
+                            </select>
+                            <input type="hidden" name="status" value="1" th:if="${isSelf}">
+                        </div>
+
+                        <div class="admin-field">
+                            <label for="images">Ảnh đại diện</label>
+                            <div class="mb-2" th:if="${user != null and not #strings.isEmpty(user.images)}">
+                                <img th:src="${#strings.startsWith(user.images, 'http')} ? ${user.images} : @{/image(fname=${user.images})}"
+                                     alt="Ảnh hiện tại"
+                                     style="width:54px;height:54px;border-radius:50%;object-fit:cover;border:1px solid #cbd5e1;">
+                            </div>
+                            <input id="images" type="file" name="images" accept="image/*">
+                            <div class="invalid-feedback"
+                                 th:classappend="${errors != null and errors['images'] != null ? 'd-block' : ''}"
+                                 th:text="${errors != null ? errors['images'] : ''}"></div>
+                        </div>
+                    </div>
+
+                    <div class="admin-form-actions">
+                        <button class="admin-button admin-button-primary" type="submit"
+                                th:text="${isEdit ? 'Lưu thay đổi' : 'Thêm tài khoản'}">Thêm tài khoản</button>
+                        <a class="admin-button admin-button-secondary" th:href="@{${backListUrl}}">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </main>
+</th:block>
+
+<th:block layout:fragment="scripts">
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            window.ShopValidation.attach('userForm', function (form) {
+                var valid = true;
+                var isEdit = form.getAttribute('data-mode') === 'edit';
+                var username = form.username.value.trim();
+                var fullname = form.fullname.value.trim();
+                var email = form.email.value.trim();
+                var phone = form.phone.value.trim().replace(/[\s.-]/g, '');
+                var password = form.password.value;
+
+                if (!isEdit && !/^[A-Za-z0-9._-]{3,50}$/.test(username)) {
+                    window.ShopValidation.setError(form.username, 'Tên đăng nhập từ 3-50 ký tự, chỉ gồm chữ, số, ".", "_" hoặc "-".');
+                    valid = false;
+                }
+                if (fullname.length < 2 || fullname.length > 100) {
+                    window.ShopValidation.setError(form.fullname, 'Họ và tên phải từ 2 đến 100 ký tự.');
+                    valid = false;
+                }
+                if (email && !/^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) {
+                    window.ShopValidation.setError(form.email, 'Địa chỉ email không đúng định dạng.');
+                    valid = false;
+                }
+                if (phone && !/^\+?[0-9]{9,15}$/.test(phone)) {
+                    window.ShopValidation.setError(form.phone, 'Số điện thoại phải gồm 9-15 chữ số hợp lệ.');
+                    valid = false;
+                }
+                if (!isEdit) {
+                    if (!password || password.length < 6 || password.length > 100) {
+                        window.ShopValidation.setError(form.password, 'Mật khẩu phải từ 6 đến 100 ký tự.');
+                        valid = false;
+                    }
+                } else if (password && (password.length < 6 || password.length > 100)) {
+                    window.ShopValidation.setError(form.password, 'Mật khẩu mới phải từ 6 đến 100 ký tự.');
+                    valid = false;
+                }
+                return valid;
+            });
+        });
+    </script>
+</th:block>
+</body>
+</html>
